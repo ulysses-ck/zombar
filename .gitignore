@@ -1,0 +1,23 @@
+# Godot 4
+.godot/
+.import/
+export.cfg
+
+# Builds y exports
+build/
+dist/
+
+# Mono / C# (si se añade más adelante)
+.mono/
+mono_crash.*.json
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Editores
+.vscode/
+.idea/
+
+# Temporales
+*.tmp

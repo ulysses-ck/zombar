@@ -119,7 +119,7 @@ El MVP no implementa terreno voxel ni generación procedural: usa una casa hecha
 
 ## Referencias
 
-- Godot 4.7.2 estable (18 ago 2026); 4.8 en RC/beta a dic 2026.
-- Voxel Tools (Zylann): https://github.com/Zylann/godot_voxel — edición Module y GDExtension; GDExtension para Godot 4.4.1+ (release 1.7 orientada a 4.5+).
+- Godot 4.8 estable (10 dic 2026); 4.7 sigue soportado.
+- Voxel Tools (Zylann): https://github.com/Zylann/godot_voxel — edición Module y GDExtension; GDExtension para Godot 4.4.1+ (release 1.7 orientada a 4.5+). Validar compatibilidad con 4.8 en el spike de V1.
 - Terrain3D: https://github.com/TokisanGames/Terrain3D — heightmap, GDExtension C++, LOD, escultura, pintado.
 - Godot CSG: https://docs.godotengine.org/en/stable/tutorials/3d/csg_tools.html — herramienta de prototipado, sin UV mapping.

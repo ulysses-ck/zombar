@@ -34,10 +34,11 @@ Una build jugable que un par de amigos prueben y sobre la que den feedback. Idea
 - Cámara: primera persona por defecto; se puede alternar a tercera.
 - Cortinas: mecánica de stealth (bloquean la línea de visión de los zombies).
 - Destrucción: híbrido — terreno voxel (V1), edificios de malla modular con piezas destructibles y props pre-fracturados (MVP). Ver [ADR-001](../decisions/0001-terrain-and-destruction.md).
+- Navegación: por capas — navmesh + links de traversal + movimiento local, con `NavigationService` como contrato para la IA; rebake por chunk con voxels en V1. Ver [ADR-002](../decisions/0002-navigation-and-traversal.md).
 - Mundo: chunks + gramática de pueblos, con biomas/climas (frío, soleado, etc.) en V1.
 - Arte: assets CC0 + arte propio, estética low-poly/semi-estilizada.
 - Idioma: inglés primero, español después; arquitectura i18n desde el inicio.
-- Motor: Godot 4.7.2 estable, GDScript, renderer Forward+.
+- Motor: Godot 4.8 estable, GDScript, renderer Forward+.
 - Orden del MVP: MVP-0 "La horda" → MVP-1 "La casa".
 
 ## Fuera de alcance por ahora

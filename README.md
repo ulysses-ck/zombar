@@ -10,10 +10,11 @@ Pre-producción. Spec en revisión; el proyecto Godot todavía no existe.
 - [Capability Map](spec/capability-map.md)
 - [Spec del MVP](spec/SPEC-mvp.md)
 - [ADR-001: Terreno y destrucción](docs/decisions/0001-terrain-and-destruction.md)
+- [ADR-002: Navegación y traversal](docs/decisions/0002-navigation-and-traversal.md)
 
 ## Stack previsto
 
-- Godot 4.7.2 (estable) + GDScript
+- Godot 4.8 (estable) + GDScript
 - Renderer Forward+
 - GUT para tests de lógica
 - Export principal: Windows (itch.io)

@@ -1,6 +1,11 @@
-[gd_scene format=3]
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://c32oydde50p55" path="res://game/core/game_clock.gd" id="1"]
 
 [node name="Main" type="Node3D"]
 
 [node name="Camera3D" type="Camera3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 3)
+
+[node name="Clock" type="Node" parent="."]
+script = ExtResource("1")

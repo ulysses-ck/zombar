@@ -1,7 +1,8 @@
 # Spec: Zombar — MVP (V0.1)
 
-- **Estado:** propuesto (pendiente de aprobación final)
+- **Estado:** aprobado
 - **Fecha:** 2026-12-10
+- **Aprobado:** 2026-12-11
 - **Capability map:** [`capability-map.md`](capability-map.md)
 - **Intent:** [`../docs/intent/zombar.md`](../docs/intent/zombar.md)
 - **ADR de terreno/destrucción:** [`../docs/decisions/0001-terrain-and-destruction.md`](../docs/decisions/0001-terrain-and-destruction.md)

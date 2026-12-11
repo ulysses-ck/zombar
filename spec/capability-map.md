@@ -1,7 +1,8 @@
 # Capability Map — Zombar
 
-- **Estado:** propuesto (pendiente de aprobación)
+- **Estado:** aprobado
 - **Fecha:** 2026-12-10
+- **Aprobado:** 2026-12-11
 - **Spec del MVP:** [`SPEC-mvp.md`](SPEC-mvp.md)
 - **ADR de terreno/destrucción:** [`../docs/decisions/0001-terrain-and-destruction.md`](../docs/decisions/0001-terrain-and-destruction.md)
 - **ADR de navegación/traversal:** [`../docs/decisions/0002-navigation-and-traversal.md`](../docs/decisions/0002-navigation-and-traversal.md)

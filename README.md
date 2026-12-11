@@ -4,7 +4,7 @@ Survival 3D de zombies en un mundo continuo, con vida de base o nómada, combate
 
 ## Estado
 
-Pre-producción. Spec en revisión; el proyecto Godot todavía no existe.
+Pre-producción. Spec aprobado; el proyecto Godot todavía no existe.
 
 - [Statement of Intent](docs/intent/zombar.md)
 - [Capability Map](spec/capability-map.md)

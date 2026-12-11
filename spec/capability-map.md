@@ -1,9 +1,9 @@
 # Capability Map — Zombar
 
-**Estado:** propuesto (pendiente de aprobación)  
-**Fecha:** 2026-12-10  
-**Spec del MVP:** [`SPEC-mvp.md`](SPEC-mvp.md)  
-**ADR de terreno/destrucción:** [`../docs/decisions/0001-terrain-and-destruction.md`](../docs/decisions/0001-terrain-and-destruction.md)
+- **Estado:** propuesto (pendiente de aprobación)
+- **Fecha:** 2026-12-10
+- **Spec del MVP:** [`SPEC-mvp.md`](SPEC-mvp.md)
+- **ADR de terreno/destrucción:** [`../docs/decisions/0001-terrain-and-destruction.md`](../docs/decisions/0001-terrain-and-destruction.md)
 
 El proyecto se construye como un conjunto de módulos independientes y testeables. El orden respeta las dependencias; cada módulo se implementa como una porción vertical y se integra antes de pasar al siguiente.
 

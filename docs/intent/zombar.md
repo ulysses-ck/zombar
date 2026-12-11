@@ -1,8 +1,8 @@
 # Statement of Intent — Zombar
 
-**Estado:** confirmado  
-**Fecha:** 2026-12-10  
-**Nombre:** Zombar
+- **Estado:** confirmado
+- **Fecha:** 2026-12-10
+- **Nombre:** Zombar
 
 ## Resultado
 

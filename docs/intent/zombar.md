@@ -1,8 +1,8 @@
-# Statement of Intent — Survival 3D de zombies
+# Statement of Intent — Zombar
 
 **Estado:** confirmado  
 **Fecha:** 2026-12-10  
-**Nombre:** por definir (slug de trabajo: `zombie-survival-3d`)
+**Nombre:** Zombar
 
 ## Resultado
 
@@ -28,6 +28,18 @@ Una build jugable que un par de amigos prueben y sobre la que den feedback. Idea
 - Estética low-poly/semi-estilizada.
 - Plataforma principal: PC Windows (itch.io).
 
+## Decisiones de diseño confirmadas
+
+- Nombre: **Zombar**.
+- Cámara: primera persona por defecto; se puede alternar a tercera.
+- Cortinas: mecánica de stealth (bloquean la línea de visión de los zombies).
+- Destrucción: híbrido — terreno voxel (V1), edificios de malla modular con piezas destructibles y props pre-fracturados (MVP). Ver [ADR-001](../decisions/0001-terrain-and-destruction.md).
+- Mundo: chunks + gramática de pueblos, con biomas/climas (frío, soleado, etc.) en V1.
+- Arte: assets CC0 + arte propio, estética low-poly/semi-estilizada.
+- Idioma: inglés primero, español después; arquitectura i18n desde el inicio.
+- Motor: Godot 4.7.2 estable, GDScript, renderer Forward+.
+- Orden del MVP: MVP-0 "La horda" → MVP-1 "La casa".
+
 ## Fuera de alcance por ahora
 
 - Multijugador.
@@ -35,12 +47,3 @@ Una build jugable que un par de amigos prueben y sobre la que den feedback. Idea
 - Fotorrealismo.
 - Simulación realista profunda.
 - Construir el juego completo antes de validar el bucle.
-
-## Decisiones destiladas de la entrevista
-
-- La fantasía central es "el mundo es el antagonista": un mundo continuo que puedes alterar, con hordas que presionan y un combate melee que se siente físico.
-- La referencia de combate es Project Zomboid (empujones, hordas, ventanas, barricadas), no su simulación hardcore.
-- La referencia de formato y alcance es Surroundead, corrigiendo el manejo de zombies y el feel del melee.
-- La cámara debe poder alternar entre primera y tercera persona.
-- Las cortinas existen; queda abierto si son ambientación o mecánica de visibilidad/stealth.
-- Destrucción y mundo procedural son parte de la visión, pero el MVP debe validar primero el bucle de combate e interacción.

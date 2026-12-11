@@ -188,18 +188,52 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 GODOT="${GODOT:-$ROOT/.tools/godot/godot}"
 IMPORT_LOG="$(mktemp)"
-trap 'rm -f "$IMPORT_LOG"' EXIT
+OUTPUT_LOG="$(mktemp)"
+trap 'rm -f "$IMPORT_LOG" "$OUTPUT_LOG"' EXIT
 
 if ! "$GODOT" --headless --path "$ROOT" --import >"$IMPORT_LOG" 2>&1; then
   cat "$IMPORT_LOG"
   exit 1
 fi
 
+# Passing -gtest together with -gdir silently widens a focused run to the
+# whole suite, so only add the default directory scan when no -gtest is given.
+has_gtest=false
+has_gdir=false
+for arg in "$@"; do
+  case "$arg" in
+    -gtest|-gtest=*) has_gtest=true ;;
+    -gdir|-gdir=*) has_gdir=true ;;
+  esac
+done
+
+suite_args=(-gdir=res://tests -ginclude_subdirs)
+if $has_gtest && ! $has_gdir; then
+  suite_args=()
+fi
+
+# GUT 9.7.1 exits 0 when a collected script fails to parse or when no test
+# runs at all, so the exit code alone cannot gate the suite.
+set +e
 "$GODOT" --headless --path "$ROOT" -s addons/gut/gut_cmdln.gd \
-  -gdir=res://tests -ginclude_subdirs -gexit "$@"
+  "${suite_args[@]}" -gexit "$@" 2>&1 | tee "$OUTPUT_LOG"
+status=${PIPESTATUS[0]}
+set -e
+
+if [[ $status -ne 0 ]]; then
+  echo "tools/test.sh: GUT exited with status $status" >&2
+  exit "$status"
+fi
+
+if grep -qE 'SCRIPT ERROR|Parse Error|Failed to load script|Nothing was run' "$OUTPUT_LOG"; then
+  echo "tools/test.sh: GUT reported script/collection errors; treating the run as failed." >&2
+  exit 1
+fi
 ```
 
 Make it executable: `chmod +x tools/test.sh`.
+
+The wrapper exits non-zero when GUT logs a parse error, a script that failed to load, or `Nothing was run`, and focused `-gtest` runs omit the default `-gdir` so they stay focused.
 
 - [ ] **Step 4: Create `tools/check.sh`**
 
@@ -333,7 +367,7 @@ Expected: GUT reports `1/1 passed` and exits 0.
 - [ ] **Step 11: Run the full check and a headless game boot**
 
 Run: `./tools/check.sh`
-Expected: `0 files would be left unchanged`, `Success: no problems found`, and `1/1 passed`.
+Expected: `1 file would be left unchanged` (gdformat counts the checked scripts, not the formatted ones), `Success: no problems found`, and `1/1 passed`.
 
 Run: `./.tools/godot/godot --headless --path . --quit-after 60`
 Expected: exit 0 with no `SCRIPT ERROR`.

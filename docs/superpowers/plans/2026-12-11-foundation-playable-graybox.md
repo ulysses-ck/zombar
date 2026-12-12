@@ -10,6 +10,8 @@
 
 **Spec:** [`spec/SPEC-mvp.md`](../../../spec/SPEC-mvp.md), [`spec/capability-map.md`](../../../spec/capability-map.md), [`docs/decisions/0002-navigation-and-traversal.md`](../../decisions/0002-navigation-and-traversal.md).
 
+> **Completado (2026-12-11):** Plan ejecutado en `feat/foundation-graybox`. La revisión final fue sobre `8c681d0`; `./tools/check.sh` pasó con 27 tests/54 asserts y el arranque headless quedó limpio. El playtest manual en Windows sigue siendo el gate del usuario. Este commit añade una corrección del harness posterior al head revisado.
+
 ## Scope
 
 Este plan cubre el primer corte vertical de MVP-0, no el MVP completo:
@@ -196,8 +198,9 @@ if ! "$GODOT" --headless --path "$ROOT" --import >"$IMPORT_LOG" 2>&1; then
   exit 1
 fi
 
-# Passing -gtest together with -gdir silently widens a focused run to the
-# whole suite, so only add the default directory scan when no -gtest is given.
+# An explicit -gtest or -gdir replaces the default directory scan. GUT's -gdir
+# is repeatable, so leaving the default -gdir in place silently widens a
+# focused run to the whole suite.
 has_gtest=false
 has_gdir=false
 for arg in "$@"; do
@@ -208,7 +211,7 @@ for arg in "$@"; do
 done
 
 suite_args=(-gdir=res://tests -ginclude_subdirs)
-if $has_gtest && ! $has_gdir; then
+if $has_gtest || $has_gdir; then
   suite_args=()
 fi
 
@@ -233,7 +236,7 @@ fi
 
 Make it executable: `chmod +x tools/test.sh`.
 
-The wrapper exits non-zero when GUT logs a parse error, a script that failed to load, or `Nothing was run`, and focused `-gtest` runs omit the default `-gdir` so they stay focused.
+The wrapper exits non-zero when GUT logs a parse error, a script that failed to load, or `Nothing was run`, and focused `-gtest`/`-gdir` runs omit the default `-gdir`/`-ginclude_subdirs` so they stay focused.
 
 - [ ] **Step 4: Create `tools/check.sh`**
 
@@ -420,7 +423,7 @@ extends GutTest
 
 
 func test_reset_applies_start_hour_and_day_one() -> void:
-	var clock := autofree(GameClock.new())
+	var clock: GameClock = autofree(GameClock.new())
 	clock.start_hour = 6.0
 	clock.reset()
 	assert_almost_eq(clock.time_of_day, 6.0, 0.001)
@@ -428,7 +431,7 @@ func test_reset_applies_start_hour_and_day_one() -> void:
 
 
 func test_set_time_wraps_around_midnight() -> void:
-	var clock := autofree(GameClock.new())
+	var clock: GameClock = autofree(GameClock.new())
 	clock.set_time(24.0)
 	assert_almost_eq(clock.time_of_day, 0.0, 0.001)
 	clock.set_time(-1.0)
@@ -436,7 +439,7 @@ func test_set_time_wraps_around_midnight() -> void:
 
 
 func test_time_string_formats_hours_and_minutes() -> void:
-	var clock := autofree(GameClock.new())
+	var clock: GameClock = autofree(GameClock.new())
 	clock.set_time(18.5)
 	assert_eq(clock.get_time_string(), "18:30")
 	clock.set_time(0.0)
@@ -446,7 +449,7 @@ func test_time_string_formats_hours_and_minutes() -> void:
 
 
 func test_tick_advances_at_configured_rate() -> void:
-	var clock := autofree(GameClock.new())
+	var clock: GameClock = autofree(GameClock.new())
 	clock.real_seconds_per_game_day = 600.0
 	clock.set_time(18.0)
 	clock.tick(60.0)
@@ -454,7 +457,7 @@ func test_tick_advances_at_configured_rate() -> void:
 
 
 func test_midnight_wrap_increments_day() -> void:
-	var clock := autofree(GameClock.new())
+	var clock: GameClock = autofree(GameClock.new())
 	clock.set_time(23.5)
 	var days: Array[int] = []
 	var hours: Array[int] = []
@@ -468,7 +471,7 @@ func test_midnight_wrap_increments_day() -> void:
 
 
 func test_tick_ignores_zero_and_negative_delta() -> void:
-	var clock := autofree(GameClock.new())
+	var clock: GameClock = autofree(GameClock.new())
 	clock.set_time(12.0)
 	clock.tick(0.0)
 	clock.tick(-5.0)
@@ -477,7 +480,7 @@ func test_tick_ignores_zero_and_negative_delta() -> void:
 
 
 func test_hour_changed_emitted_once_per_hour() -> void:
-	var clock := autofree(GameClock.new())
+	var clock: GameClock = autofree(GameClock.new())
 	clock.set_time(18.0)
 	var hours: Array[int] = []
 	clock.hour_changed.connect(func(hour: int) -> void: hours.append(hour))
@@ -486,13 +489,15 @@ func test_hour_changed_emitted_once_per_hour() -> void:
 
 
 func test_hour_changed_not_emitted_within_same_hour() -> void:
-	var clock := autofree(GameClock.new())
+	var clock: GameClock = autofree(GameClock.new())
 	clock.set_time(18.0)
 	var hours: Array[int] = []
 	clock.hour_changed.connect(func(hour: int) -> void: hours.append(hour))
 	clock.tick(1.0)
 	assert_eq(hours.size(), 0)
 ```
+
+El tipo explícito es obligatorio en Godot 4.8 porque `autofree()` no está tipado; la implementación usa `var clock: GameClock = autofree(GameClock.new())`.
 
 - [ ] **Step 2: Run the tests to verify they fail**
 

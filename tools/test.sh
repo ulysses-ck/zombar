@@ -12,8 +12,9 @@ if ! "$GODOT" --headless --path "$ROOT" --import >"$IMPORT_LOG" 2>&1; then
   exit 1
 fi
 
-# Passing -gtest together with -gdir silently widens a focused run to the
-# whole suite, so only add the default directory scan when no -gtest is given.
+# An explicit -gtest or -gdir replaces the default directory scan. GUT's -gdir
+# is repeatable, so leaving the default -gdir in place silently widens a
+# focused run to the whole suite.
 has_gtest=false
 has_gdir=false
 for arg in "$@"; do
@@ -24,7 +25,7 @@ for arg in "$@"; do
 done
 
 suite_args=(-gdir=res://tests -ginclude_subdirs)
-if $has_gtest && ! $has_gdir; then
+if $has_gtest || $has_gdir; then
   suite_args=()
 fi
 

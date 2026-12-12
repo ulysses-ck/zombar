@@ -23,23 +23,28 @@ Base jugable en construcción. Primer corte: movimiento y cámara en sala graybo
 ## Cómo correr
 
 - `./tools/bootstrap.sh` — prepara el entorno: descarga Godot, GUT y gdtoolkit en `.tools/` y `.venv/`.
-- `./tools/test.sh` — ejecuta la suite de tests GUT en headless.
+- `./tools/test.sh` — ejecuta la suite completa de tests GUT en headless.
+- `./tools/test.sh -gtest=res://tests/unit/test_game_clock.gd` — ejecuta solo ese script.
+- `./tools/test.sh -gdir=res://tests/unit` — ejecuta solo los tests de ese directorio.
 - `./tools/check.sh` — formateo (`gdformat`), lint (`gdlint`) y tests.
+
+Las ejecuciones enfocadas con `-gtest` o `-gdir` no ejecutan el resto de la suite.
 
 Para abrir el proyecto en el editor de Godot 4.8:
 
-- Linux: `./.tools/godot/godot --path . --editor`
+- Linux: `./.tools/godot/godot --path . --editor` (requiere un entorno gráfico).
 - Windows: abrir la carpeta del proyecto con el editor de Godot 4.8.
 
-El binario Linux de `.tools/` está pensado para los tests headless; el editor de Windows es el que se usa para probar el juego manualmente.
+El binario Linux de `.tools/` se usa para los tests headless y, con un entorno gráfico, también puede abrir el editor; el editor de Windows es el que se usa para probar el juego manualmente.
 
 ## Controles
 
 - WASD: mover.
+- Ratón: mirar.
 - Shift: correr.
 - Space: saltar.
 - V: alternar primera/tercera persona.
-- Clic: capturar el ratón; Esc: liberar o recapturar.
+- Clic: capturar; Esc: liberar o recapturar (todavía no hay menú de pausa).
 
 ## Licencia
 

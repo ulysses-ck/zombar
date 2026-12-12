@@ -39,7 +39,7 @@ El binario Linux de `.tools/` está pensado para los tests headless; el editor d
 - Shift: correr.
 - Space: saltar.
 - V: alternar primera/tercera persona.
-- Esc o clic: capturar/liberar el ratón.
+- Clic: capturar el ratón; Esc: liberar o recapturar.
 
 ## Licencia
 

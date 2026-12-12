@@ -4,7 +4,7 @@ Survival 3D de zombies en un mundo continuo, con vida de base o nómada, combate
 
 ## Estado
 
-Pre-producción. Spec aprobado; el proyecto Godot todavía no existe.
+Base jugable en construcción. Primer corte: movimiento y cámara en sala graybox.
 
 - [Statement of Intent](docs/intent/zombar.md)
 - [Capability Map](spec/capability-map.md)
@@ -22,7 +22,24 @@ Pre-producción. Spec aprobado; el proyecto Godot todavía no existe.
 
 ## Cómo correr
 
-Pendiente: el proyecto Godot se crea en la fase de entorno, después de aprobar el spec.
+- `./tools/bootstrap.sh` — prepara el entorno: descarga Godot, GUT y gdtoolkit en `.tools/` y `.venv/`.
+- `./tools/test.sh` — ejecuta la suite de tests GUT en headless.
+- `./tools/check.sh` — formateo (`gdformat`), lint (`gdlint`) y tests.
+
+Para abrir el proyecto en el editor de Godot 4.8:
+
+- Linux: `./.tools/godot/godot --path . --editor`
+- Windows: abrir la carpeta del proyecto con el editor de Godot 4.8.
+
+El binario Linux de `.tools/` está pensado para los tests headless; el editor de Windows es el que se usa para probar el juego manualmente.
+
+## Controles
+
+- WASD: mover.
+- Shift: correr.
+- Space: saltar.
+- V: alternar primera/tercera persona.
+- Esc o clic: capturar/liberar el ratón.
 
 ## Licencia
 

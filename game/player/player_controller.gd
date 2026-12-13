@@ -10,6 +10,7 @@ extends CharacterBody3D
 
 @onready var camera_rig: PlayerCameraRig = $CameraRig
 @onready var body_mesh: MeshInstance3D = $BodyMesh
+@onready var stats: SurvivalStats = $SurvivalStats
 
 
 func _ready() -> void:
@@ -38,7 +39,13 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := PlayerMotion.direction_from_input(input, camera_rig.get_yaw())
-	var speed := run_speed if Input.is_action_pressed("run") else walk_speed
+	var wants_sprint := (
+		Input.is_action_pressed("run") and direction.length_squared() > 0.0 and is_on_floor()
+	)
+	var sprinting := wants_sprint and stats.stamina > 0.0
+	if sprinting:
+		stats.drain_stamina(stats.sprint_drain * delta)
+	var speed := run_speed if sprinting else walk_speed
 	var horizontal := PlayerMotion.horizontal_velocity(direction, speed)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z

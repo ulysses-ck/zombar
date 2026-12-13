@@ -6,11 +6,13 @@ const PlayerScene := preload("res://game/player/player.tscn")
 func before_each() -> void:
 	Input.action_release("move_forward")
 	Input.action_release("jump")
+	Input.action_release("run")
 
 
 func after_each() -> void:
 	Input.action_release("move_forward")
 	Input.action_release("jump")
+	Input.action_release("run")
 
 
 func _add_box(size: Vector3, position: Vector3) -> void:
@@ -61,3 +63,16 @@ func test_player_does_not_climb_tall_step() -> void:
 	Input.action_release("move_forward")
 	assert_lt(player.global_position.y, 0.1)
 	assert_gt(player.global_position.z, 0.9)
+
+
+func test_sprint_drains_stamina() -> void:
+	_add_box(Vector3(20.0, 1.0, 20.0), Vector3(0.0, -0.5, 0.0))
+	var player := _spawn_player(Vector3(0.0, 0.05, 0.0))
+	var stats: SurvivalStats = player.get_node("SurvivalStats")
+	assert_eq(stats.stamina, stats.max_stamina)
+	Input.action_press("move_forward")
+	Input.action_press("run")
+	await wait_physics_frames(30)
+	Input.action_release("run")
+	Input.action_release("move_forward")
+	assert_lt(stats.stamina, stats.max_stamina)

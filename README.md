@@ -1,10 +1,18 @@
 # Zombar
 
-Survival 3D de zombies en un mundo continuo, con vida de base o nómada, combate melee de hordas y un entorno deformable y destructible. Menos simulacionista y más arcade que Project Zomboid, con estética low-poly/semi-estilizada.
+Survival 3D de zombies en un mundo continuo, con vida de base o nómada, combate melee de hordas y un entorno deformable y destructible. Un survival arcade, directo y menos simulacionista, con estética low-poly/semi-estilizada.
 
 ## Estado
 
-Base jugable en construcción. Primer corte: movimiento y cámara en sala graybox.
+Base jugable en construcción. Primer corte: movimiento y cámara en sala graybox. El objetivo es publicar el juego completo en itch.io para público abierto.
+
+## Publicación
+
+- Destino principal: itch.io, build para PC Windows.
+- Público abierto; inglés primero y español después.
+- Steam queda fuera de momento.
+
+## Documentación
 
 - [Statement of Intent](docs/intent/zombar.md)
 - [Capability Map](spec/capability-map.md)
@@ -48,4 +56,4 @@ El binario Linux de `.tools/` se usa para los tests headless y, con un entorno g
 
 ## Licencia
 
-Por definir.
+El código y los assets originales de Zombar se publican bajo la [licencia MIT](LICENSE). Los componentes de terceros conservan sus propias licencias; consulta [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

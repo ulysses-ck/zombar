@@ -10,13 +10,13 @@ Aceptado — con spike técnico pendiente para V1.
 
 ## Contexto
 
-Zombar necesita un mundo continuo y alterable: el jugador debe poder deformar el terreno y destruir edificios. El proyecto lo lleva un solo desarrollador, ~10 h/semana, sin experiencia previa en Godot/3D, con estética low-poly, objetivo inicial de una build para amigos (MVP) y luego una demo en itch.io (V1).
+Zombar necesita un mundo continuo y alterable: el jugador debe poder deformar el terreno y destruir edificios. El proyecto lo lleva un solo desarrollador, ~10 h/semana, sin experiencia previa en Godot/3D, con estética low-poly, objetivo inicial de una build para amigos (MVP) y luego una publicación abierta en itch.io.
 
-La visión mezcla tres referencias que suelen confundirse:
+La visión mezcla tres enfoques que suelen confundirse:
 
-- **Astroneer:** terreno voxel verdadero; se cava en cualquier dirección, con túneles y cuevas.
-- **Valheim:** terreno heightmap 2.5D; se cava hacia abajo y se levanta terreno, pero no hay túneles ni overhangs; las cuevas son instancias aparte.
-- **Project Zomboid:** edificios y props de malla/tiles con cámara isométrica; la destrucción es mayormente por estados (ventanas/puertas) y props, no fractura de mesh.
+- **Voxel completo:** terreno voxel verdadero; se cava en cualquier dirección, con túneles y cuevas.
+- **Heightmap 2.5D:** se cava hacia abajo y se levanta terreno, pero no hay túneles ni overhangs; las cuevas son instancias aparte.
+- **Mallas modulares y props:** edificios y props de malla/tiles; la destrucción es mayormente por estados (ventanas/puertas) y props, no fractura de mesh.
 
 ## Decisión
 
@@ -32,7 +32,7 @@ El MVP no implementa terreno voxel ni generación procedural: usa una casa hecha
 
 ## Alternativas consideradas
 
-### Voxel terrain (Astroneer-like)
+### Voxel terrain (voxel completo)
 
 **Pros**
 
@@ -49,7 +49,7 @@ El MVP no implementa terreno voxel ni generación procedural: usa una casa hecha
 - Navegación de zombies sobre terreno editable: hornear navmesh por chunk es caro; hay que evaluar grid/A* o restringir la IA.
 - Curva de aprendizaje alta; riesgo de que el proyecto se convierta en "hacer un motor voxel" en vez de un juego.
 
-### Heightmap terrain (Valheim-like, Terrain3D)
+### Heightmap terrain (2.5D, Terrain3D)
 
 **Pros**
 
@@ -61,10 +61,10 @@ El MVP no implementa terreno voxel ni generación procedural: usa una casa hecha
 **Contras**
 
 - No hay túneles, cuevas ni overhangs reales.
-- La deformación es 2.5D; no es "cavar como Astroneer".
+- La deformación es 2.5D; no permite cavar en cualquier dirección ni hacer túneles.
 - Las cuevas, si se quieren, hay que resolverlas como escenas/instancias aparte.
 
-### Mallas modulares + props pre-fracturados (PZ-like)
+### Mallas modulares + props pre-fracturados
 
 **Pros**
 

@@ -2,23 +2,24 @@
 
 - **Estado:** confirmado
 - **Fecha:** 2026-12-10
+- **Actualizado:** 2026-12-12
 - **Nombre:** Zombar
 
 ## Resultado
 
-Survival 3D de zombies en un mundo continuo, con dos estilos de vida posibles: asentarte y fortificar, o ser nómada y migrar. Combate melee con empujones y gestión de hordas al estilo Project Zomboid, e interacción densa con el entorno: ventanas, puertas, cortinas, barricadas, escaleras y descenso con soga. Stats de supervivencia (salud, stamina, hambre, sed, temperatura, sueño), reloj y ciclo día/noche. Terreno y edificios deformables y destructibles. Armas a distancia (arcos, ballestas, fusiles) como capa eventual. Menos realista y más arcade que Project Zomboid.
+Survival 3D de zombies en un mundo continuo, con dos estilos de vida posibles: asentarte y fortificar, o ser nómada y migrar. Combate melee con empujones y gestión de hordas, con un enfoque arcade y directo, e interacción densa con el entorno: ventanas, puertas, cortinas, barricadas, escaleras y descenso con soga. Stats de supervivencia (salud, stamina, hambre, sed, temperatura, sueño), reloj y ciclo día/noche. Terreno y edificios deformables y destructibles. Armas a distancia (arcos, ballestas, fusiles) como capa eventual. Menos realista y más arcade.
 
 ## Usuario
 
-Jugadores de Project Zomboid y Surroundead que quieren una experiencia 3D menos simulacionista, y el propio desarrollador como jugador y autor del proyecto.
+Jugadores de survival 3D que quieren una experiencia menos simulacionista y más directa, y el propio desarrollador como jugador y autor del proyecto.
 
 ## Por qué ahora
 
-Proyecto serio a largo plazo que también sirve como pieza de portfolio y como aprendizaje. El objetivo de esta fase es empezar con orden: entorno, spec y ruta de MVP, en lugar de acumular prototipos sueltos.
+Proyecto serio a largo plazo pensado como juego final para publicación abierta en itch.io, además de pieza de portfolio y aprendizaje. El objetivo de esta fase es empezar con orden: entorno, spec y ruta de MVP, en lugar de acumular prototipos sueltos.
 
 ## Éxito
 
-Una build jugable que un par de amigos prueben y sobre la que den feedback. Idealmente, que el propio desarrollador quiera volver a jugarla. La publicación eventual será en itch.io; Steam queda fuera de momento.
+Publicar en itch.io una build jugable para público abierto, con feedback real de jugadores. Idealmente, que el propio desarrollador quiera volver a jugarla. Steam queda fuera de momento.
 
 ## Restricciones
 
@@ -27,6 +28,17 @@ Una build jugable que un par de amigos prueben y sobre la que den feedback. Idea
 - Sin experiencia previa en Godot ni en 3D serio; sí hay experiencia fuerte de programación (JS, Python, Go, Ruby, Java; backend, frontend, game dev, IA).
 - Estética low-poly/semi-estilizada.
 - Plataforma principal: PC Windows (itch.io).
+
+## Publicación
+
+- Destino: itch.io, build pública para PC Windows.
+- El proyecto se plantea como un juego completo para público abierto, no solo como una demo técnica.
+- Código y assets originales bajo licencia MIT; los componentes de terceros conservan sus licencias.
+- Inglés primero; español después.
+
+## Originalidad y referencias
+
+Zombar se inspira en el género survival 3D, no en la expresión concreta de ninguna obra: el código, el arte, el audio, los textos y los niveles son originales o de licencia compatible. Las mecánicas de género no se copian de un juego concreto; las decisiones de diseño se documentan en los ADRs. La marca y la futura página de tienda no usarán nombres, logos ni assets de otros juegos.
 
 ## Decisiones de diseño confirmadas
 
@@ -37,6 +49,7 @@ Una build jugable que un par de amigos prueben y sobre la que den feedback. Idea
 - Navegación: por capas — navmesh + links de traversal + movimiento local, con `NavigationService` como contrato para la IA; rebake por chunk con voxels en V1. Ver [ADR-002](../decisions/0002-navigation-and-traversal.md).
 - Mundo: chunks + gramática de pueblos, con biomas/climas (frío, soleado, etc.) en V1.
 - Arte: assets CC0 + arte propio, estética low-poly/semi-estilizada.
+- Licencia: MIT para el código y los assets originales; los componentes de terceros conservan sus licencias.
 - Idioma: inglés primero, español después; arquitectura i18n desde el inicio.
 - Motor: Godot 4.8 estable, GDScript, renderer Forward+.
 - Orden del MVP: MVP-0 "La horda" → MVP-1 "La casa".

@@ -17,7 +17,7 @@ roughness = 0.8
 
 [node name="Player" type="CharacterBody3D"]
 collision_layer = 1
-collision_mask = 2
+collision_mask = 6
 floor_max_angle = 0.802851
 floor_snap_length = 0.3
 script = ExtResource("1")

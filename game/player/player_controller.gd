@@ -47,30 +47,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = jump_velocity
 	move_and_slide()
 	if is_on_floor() and is_on_wall():
-		_try_step_up(direction * speed * delta)
-
-
-func _try_step_up(motion: Vector3) -> bool:
-	if motion.length_squared() < 0.0001:
-		return false
-	var start := global_transform
-	var direction := Vector3(motion.x, 0.0, motion.z).normalized()
-	var forward := direction * (motion.length() + step_forward)
-	global_position.y += step_height
-	if move_and_collide(forward, true) != null:
-		global_transform = start
-		return false
-	global_position += forward
-	var from := global_position + Vector3.UP * 0.05
-	var to := global_position - Vector3.UP * (step_height + 0.05)
-	var query := PhysicsRayQueryParameters3D.create(from, to, collision_mask)
-	query.exclude = [get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
-		global_transform = start
-		return false
-	global_position = hit.position
-	return true
+		StepClimber.try_step_up(self, direction * speed * delta, step_height, step_forward)
 
 
 func _on_camera_mode_changed(mode: PlayerCameraRig.Mode) -> void:

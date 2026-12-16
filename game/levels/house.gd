@@ -17,8 +17,10 @@ const STAIR_STEP_WIDTH := 0.5
 const STAIR_STEP_HEIGHT := 0.3
 const STAIR_STEP_DEPTH := 1.2
 const STAIR_Z := -6.7
+const DEBUG_REBAKE_ACTION := &"debug_rebake"
 
 var _material: StandardMaterial3D
+var _rebake_piece: StaticBody3D
 
 @onready var geometry: Node3D = $Geometry
 @onready var ground_region: NavigationRegion3D = $GroundRegion
@@ -111,8 +113,8 @@ func _build_house() -> void:
 		Vector3(0.5232783, 0, 0)
 	)
 	_box(Vector3(-7.0, -0.15, 2.0), Vector3(1.8, 0.3, 1.2), ground_patio)
-	var piece := _box(Vector3(2.5, 0.6, -3.0), Vector3(0.3, 1.2, 4.0), patio)
-	piece.name = "RebakePiece"
+	_rebake_piece = _box(Vector3(2.5, 0.6, -3.0), Vector3(0.3, 1.2, 4.0), patio)
+	_rebake_piece.name = "RebakePiece"
 
 
 func _box(
@@ -158,3 +160,26 @@ func _build_stair_steps() -> void:
 			STAIR_Z
 		)
 		geometry.add_child(step)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(DEBUG_REBAKE_ACTION):
+		toggle_rebake_piece()
+
+
+func toggle_rebake_piece() -> void:
+	if _rebake_piece == null:
+		return
+	var layer := 0 if _rebake_piece.collision_layer != 0 else WALL_LAYER
+	_rebake_piece.collision_layer = layer
+	_request_rebake(&"patio")
+
+
+func _request_rebake(region_id: StringName) -> void:
+	var services := get_tree().get_nodes_in_group(NavigationService.GROUP)
+	if services.is_empty():
+		return
+	var service := services[0] as NavigationService
+	if service == null:
+		return
+	await service.mark_region_dirty(region_id)

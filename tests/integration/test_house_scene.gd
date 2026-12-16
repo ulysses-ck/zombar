@@ -103,3 +103,38 @@ func test_window_link_shortens_the_route_from_the_patio() -> void:
 	_service.set_link_enabled(&"window_patio", true)
 	await wait_physics_frames(3)
 	assert_true(_service.is_reachable(from, to))
+
+
+func test_toggle_rebake_piece_reroutes_the_patio() -> void:
+	await _spawn_world()
+	var from := Vector3(0.0, 0.1, -3.0)
+	var to := Vector3(5.0, 0.1, -3.0)
+	var blocked := _path_length(_service.find_path(from, to))
+	assert_almost_eq(blocked, 6.9, 0.8)
+	_house.toggle_rebake_piece()
+	await wait_for_signal(_service.region_rebaked, 10.0)
+	await wait_physics_frames(4)
+	var clear := _path_length(_service.find_path(from, to))
+	assert_almost_eq(clear, 4.6, 0.8)
+	assert_gt(blocked - clear, 1.5)
+	_house.toggle_rebake_piece()
+	await wait_for_signal(_service.region_rebaked, 10.0)
+	await wait_physics_frames(4)
+	assert_almost_eq(_path_length(_service.find_path(from, to)), 6.9, 0.8)
+
+
+func test_f3_echo_and_repeat_do_not_flip_the_piece_twice() -> void:
+	await _spawn_world(false)
+	var piece := _house.get_node("Geometry/RebakePiece") as StaticBody3D
+	var before := piece.collision_layer
+	var echo := InputEventKey.new()
+	echo.physical_keycode = KEY_F3
+	echo.pressed = true
+	echo.echo = true
+	_house._unhandled_input(echo)
+	assert_eq(piece.collision_layer, before)
+	var press := InputEventKey.new()
+	press.physical_keycode = KEY_F3
+	press.pressed = true
+	_house._unhandled_input(press)
+	assert_ne(piece.collision_layer, before)

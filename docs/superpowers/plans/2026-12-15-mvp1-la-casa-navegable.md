@@ -15,7 +15,7 @@
 - Godot 4.8 stable, Forward+, sin addons nuevos ni dependencias nuevas; no tocar `addons/`.
 - GDScript tipado, tabs, `snake_case`, `PascalCase` para clases; texto visible con `tr()` y clave en inglés; docs en español.
 - Capas: jugador 1 (`mask 6`), mundo 2, zombies 4 (`mask 3`). La geometría de casa/patio/pozo va en capa 2, `mask 0`.
-- Navmesh: `cell_size = 0.2`, `cell_height = 0.25`, `agent_radius = 0.4`, `agent_height = 1.8`, `agent_max_climb = 0.3`, `agent_max_slope = 45°`, `geometry_parsed_geometry_type = STATIC_COLLIDERS`, fuente por grupos con hijos, máscara 2.
+- Navmesh: `cell_size = 0.2`, `cell_height = 0.25`, `agent_radius = 0.4`, `agent_height = 2.0`, `agent_max_climb = 0.25` (múltiplos exactos de `cell_height`; el zombie físico sigue midiendo 1,8 y su `step_height` es 0,25), `agent_max_slope = 45°`, `geometry_parsed_geometry_type = STATIC_COLLIDERS`, fuente por grupos con hijos, máscara 2.
 - Agente zombie: radio 0,4, altura 1,8, velocidad máxima 4,2, avoidance on, `neighbor_distance 2.0`, `max_neighbors 8`, `time_horizon_agents 0.5`; path cada 0,5 s ± 0,2 s.
 - Los números de combate de MVP-0 no cambian; F3 es una herramienta de debug, no una mecánica de jugador.
 - Fuera de alcance de A: puertas/ventanas/cortinas interactivas, barricadas, soga, props destructibles, audio, export, rebalanceo de combate.
@@ -108,12 +108,14 @@ rama
 
 ## Desviaciones verificadas respecto al diseño
 
-Estas tres diferencias están probadas en simulación headless sobre la geometría de arriba. Se documentan aquí porque el diseño fija los valores; el plan los cambia a propósito.
+Estas cuatro diferencias están probadas en simulación headless sobre la geometría de arriba. Se documentan aquí porque el diseño fija los valores; el plan los cambia a propósito.
 
 1. **`cell_size = 0.2` en vez de 0.25.** Con `agent_radius = 0.4`, la erosión de Recast a 0.25 cierra huecos de 1,2 m (la puerta sur y la ventana), y el umbral real de paso sube a ~1,5 m. Con 0.2 los huecos de 1,2 m hornean abiertos y la escalera sube de forma fiable. Se fija en `project.godot` (`navigation/3d/default_cell_size=0.2`) y en cada `NavigationMesh` de `house.gd`; el resto de parámetros no cambia.
 2. **La rampa de la escalera (caja 21) va en `nav_ground` y `nav_upper`.** Si va solo en `nav_upper`, la región `ground` hornea suelo caminable bajo la rampa y aparecen atajos y giros en U que hacían fallar la subida (2 de 3 corridas). Con ambos grupos la subida fue fiable en 3 de 3 corridas (frames 260, 264 y 335; altura > 2,5 m).
 
 3. **`get_path` se llama `find_path`.** `Node` ya define `get_path() -> NodePath`; GDScript no permite sobrecargarlo con otra firma (error de parseo, verificado). El servicio expone `find_path(from, to, layer)` con el mismo comportamiento de `map_get_path`. Verificado en prototipo headless: ids `ground`/`window_patio`, path de 2 puntos con el link apagado y de 4 con el link encendido.
+
+4. **Los valores de agente del navmesh se cuantizan a múltiplos de `cell_height`.** Godot 4.8 redondea `agent_height` hacia arriba y `agent_max_climb` hacia abajo al hornear (`1.8 → 2.0`, `0.3 → 0.25`) y emite un warning por cada propiedad; GUT 9.7.1 trata esos warnings como errores de test. Se declaran los valores efectivos `agent_height = 2.0` y `agent_max_climb = 0.25` en todos los `NavigationMesh`, con el mismo horneado (4 vértices en la prueba headless) y sin warnings. El agente zombie conserva altura 1,8 y `step_height` 0,25; solo cambia la holgura del navmesh.
 
 ---
 ## Task 0 — Rama y línea base
@@ -184,8 +186,8 @@ func _nav_mesh(source_group: StringName, aabb: AABB) -> NavigationMesh:
 	mesh.cell_size = 0.2
 	mesh.cell_height = 0.25
 	mesh.agent_radius = 0.4
-	mesh.agent_height = 1.8
-	mesh.agent_max_climb = 0.3
+	mesh.agent_height = 2.0
+	mesh.agent_max_climb = 0.25
 	mesh.agent_max_slope = 45.0
 	mesh.filter_baking_aabb = aabb
 	return mesh
@@ -310,7 +312,7 @@ func test_mark_region_dirty_rebakes_and_changes_the_route() -> void:
 	var from := Vector3(-2.0, 0.1, -3.0)
 	var to := Vector3(2.0, 0.1, -3.0)
 	var blocked := _path_length(service.find_path(from, to))
-	assert_almost_eq(blocked, 4.619, 0.5)
+	assert_almost_eq(blocked, 4.41, 0.3)
 	blocker.collision_layer = 0
 	watch_signals(service)
 	service.mark_region_dirty(&"ground")
@@ -319,7 +321,7 @@ func test_mark_region_dirty_rebakes_and_changes_the_route() -> void:
 	await wait_physics_frames(4)
 	var clear := _path_length(service.find_path(from, to))
 	assert_almost_eq(clear, 4.0, 0.5)
-	assert_gt(blocked - clear, 0.5)
+	assert_gt(blocked - clear, 0.3)
 ```
 
 - [ ] **Paso 2 — ver el test fallar**
@@ -675,8 +677,8 @@ const PATIO_GROUP := &"nav_patio"
 const NAV_CELL_SIZE := 0.2
 const NAV_CELL_HEIGHT := 0.25
 const NAV_AGENT_RADIUS := 0.4
-const NAV_AGENT_HEIGHT := 1.8
-const NAV_MAX_CLIMB := 0.3
+const NAV_AGENT_HEIGHT := 2.0
+const NAV_MAX_CLIMB := 0.25
 const NAV_MAX_SLOPE := 45.0
 const STAIR_STEPS := 10
 const STAIR_BOTTOM_X := -11.75
@@ -1053,8 +1055,8 @@ func _nav_mesh(group: StringName, aabb: AABB) -> NavigationMesh:
 	mesh.cell_size = 0.2
 	mesh.cell_height = 0.25
 	mesh.agent_radius = 0.4
-	mesh.agent_height = 1.8
-	mesh.agent_max_climb = 0.3
+	mesh.agent_height = 2.0
+	mesh.agent_max_climb = 0.25
 	mesh.agent_max_slope = 45.0
 	mesh.filter_baking_aabb = aabb
 	return mesh

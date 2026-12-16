@@ -285,3 +285,7 @@ restart={
 "script": null
 )]
 }
+
+[navigation]
+
+3d/default_cell_size=0.2

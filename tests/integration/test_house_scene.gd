@@ -1,0 +1,105 @@
+extends GutTest
+
+const HouseScene := preload("res://game/levels/house.tscn")
+const ServiceScript := preload("res://game/navigation/navigation_service.gd")
+
+var _root: Node3D
+var _house: House
+var _service: NavigationService
+
+
+func before_each() -> void:
+	_root = Node3D.new()
+	add_child_autofree(_root)
+
+
+func after_each() -> void:
+	Engine.time_scale = 1.0
+
+
+func _spawn_world(with_service := true) -> void:
+	_house = HouseScene.instantiate()
+	_root.add_child(_house)
+	if with_service:
+		_service = ServiceScript.new()
+		_root.add_child(_service)
+		await wait_for_signal(_service.navigation_ready, 20.0)
+
+
+func _path_length(path: PackedVector3Array) -> float:
+	var total := 0.0
+	for i in range(1, path.size()):
+		total += path[i].distance_to(path[i - 1])
+	return total
+
+
+func _flat_distance(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+func test_house_builds_graybox_geometry_regions_and_marks() -> void:
+	await _spawn_world(false)
+	assert_not_null(_house.get_node_or_null("GroundRegion"))
+	assert_not_null(_house.get_node_or_null("UpperRegion"))
+	assert_not_null(_house.get_node_or_null("PatioRegion"))
+	assert_not_null(_house.get_node_or_null("WindowPatioLink"))
+	var well := _house.get_node_or_null("WellVolume") as Area3D
+	assert_not_null(well)
+	if well == null:
+		return
+	assert_true(well.is_in_group(&"well_volume"))
+	assert_eq(well.collision_mask, 4)
+	assert_not_null(well.get_node_or_null("ExitPoint"))
+	var geometry := _house.get_node("Geometry")
+	var statics := 0
+	var meshes := 0
+	for child in geometry.get_children():
+		if child is StaticBody3D:
+			statics += 1
+			assert_eq((child as StaticBody3D).collision_layer, 2)
+		elif child is MeshInstance3D:
+			meshes += 1
+	assert_eq(statics, 36)
+	assert_eq(meshes, 10)
+	var piece := geometry.get_node_or_null("RebakePiece") as StaticBody3D
+	assert_not_null(piece)
+	if piece == null:
+		return
+	assert_eq(piece.collision_layer, 2)
+
+
+func test_house_routes_reach_the_upper_floor_and_the_well_exit() -> void:
+	await _spawn_world()
+	var ground := Vector3(-7.0, 0.1, 0.0)
+	var upper := Vector3(-3.0, 3.1, 0.0)
+	var up_path := _service.find_path(ground, upper)
+	assert_gt(up_path.size(), 10)
+	assert_almost_eq(_path_length(up_path), 21.6, 1.5)
+	assert_almost_eq(up_path[up_path.size() - 1].y, 3.5, 0.2)
+	assert_true(_service.is_reachable(ground, upper))
+	var well_bottom := Vector3(7.0, -1.4, -2.5)
+	var exit := Vector3(6.1, 0.1, -5.0)
+	var exit_path := _service.find_path(well_bottom, exit)
+	assert_gt(exit_path.size(), 4)
+	assert_almost_eq(_path_length(exit_path), 4.3, 1.0)
+	assert_true(_service.is_reachable(well_bottom, exit))
+
+
+func test_window_link_shortens_the_route_from_the_patio() -> void:
+	await _spawn_world()
+	var from := Vector3(3.0, 0.1, -1.4)
+	var to := Vector3(-2.0, 0.1, -1.4)
+	var linked := _service.find_path(from, to)
+	assert_gt(linked.size(), 3)
+	assert_almost_eq(_path_length(linked), 6.3, 0.8)
+	assert_true(_service.is_reachable(from, to))
+	_service.set_link_enabled(&"window_patio", false)
+	await wait_physics_frames(3)
+	var blocked := _service.find_path(from, to)
+	assert_gt(blocked.size(), 1)
+	assert_almost_eq(_path_length(blocked), 4.1, 0.8)
+	assert_false(_service.is_reachable(from, to))
+	assert_gt(_flat_distance(blocked[blocked.size() - 1], to), 1.5)
+	_service.set_link_enabled(&"window_patio", true)
+	await wait_physics_frames(3)
+	assert_true(_service.is_reachable(from, to))

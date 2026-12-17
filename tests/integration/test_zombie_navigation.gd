@@ -140,3 +140,55 @@ func test_zombie_climbs_the_house_stairs() -> void:
 		if max_y > 2.5:
 			break
 	assert_gt(max_y, 2.5)
+
+
+func test_zombie_falls_into_the_well_and_climbs_out_by_the_ramp() -> void:
+	var house: House = HouseScene.instantiate()
+	_root.add_child(house)
+	_service = ServiceScript.new()
+	_root.add_child(_service)
+	await wait_for_signal(_service.navigation_ready, 25.0)
+	var zombie := _spawn_zombie(Vector3(7.0, 0.5, -2.5))
+	var saw_fall := false
+	var saw_trapped := false
+	var exited := false
+	var final_position := Vector3.ZERO
+	for frame in 900:
+		await wait_physics_frames(1)
+		if zombie.state == Zombie.State.FALL:
+			saw_fall = true
+		if zombie.state == Zombie.State.TRAPPED:
+			saw_trapped = true
+		if saw_trapped and zombie.state == Zombie.State.CHASE:
+			exited = true
+			final_position = zombie.global_position
+			break
+	assert_true(saw_fall)
+	assert_true(saw_trapped)
+	assert_true(exited)
+	var exit_offset := Vector2(final_position.x - 6.1, final_position.z + 5.0)
+	assert_lt(exit_offset.length(), 2.0)
+
+
+func test_fall_outside_the_well_returns_to_chase() -> void:
+	var house: House = HouseScene.instantiate()
+	_root.add_child(house)
+	_service = ServiceScript.new()
+	_root.add_child(_service)
+	await wait_for_signal(_service.navigation_ready, 25.0)
+	var zombie := _spawn_zombie(Vector3(0.0, 2.5, 5.0))
+	var saw_fall := false
+	var trapped := false
+	var landed := false
+	for frame in 300:
+		await wait_physics_frames(1)
+		if zombie.state == Zombie.State.FALL:
+			saw_fall = true
+		if zombie.state == Zombie.State.TRAPPED:
+			trapped = true
+		if saw_fall and zombie.state == Zombie.State.CHASE:
+			landed = true
+			break
+	assert_true(saw_fall)
+	assert_false(trapped)
+	assert_true(landed)

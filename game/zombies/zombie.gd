@@ -1,7 +1,7 @@
 class_name Zombie
 extends CharacterBody3D
 
-enum State { CHASE, WINDUP, RECOVER, STAGGER, DEAD }
+enum State { CHASE, WINDUP, RECOVER, STAGGER, FALL, TRAPPED, DEAD }
 
 @export var max_health: float = 100.0
 @export var speed: float = 4.2
@@ -19,6 +19,7 @@ enum State { CHASE, WINDUP, RECOVER, STAGGER, DEAD }
 @export var flash_duration: float = 0.08
 @export var sink_duration: float = 0.8
 @export var vertical_tolerance: float = 1.2
+@export var fall_threshold: float = 0.8
 @export var path_update_interval: float = 0.5
 @export var path_update_jitter: float = 0.2
 
@@ -38,6 +39,9 @@ var _safe_velocity := Vector3.ZERO
 var _use_agent_velocity := false
 var _path_update_timer := 0.0
 var _has_path := false
+var _inside_well := false
+var _exit_point: Node3D
+var _airborne_peak_y := 0.0
 
 
 func _ready() -> void:
@@ -49,6 +53,15 @@ func _ready() -> void:
 	_base_color = _material.albedo_color
 	_agent = $NavigationAgent3D
 	_agent.velocity_computed.connect(_on_velocity_computed)
+	_airborne_peak_y = global_position.y
+	for node in get_tree().get_nodes_in_group("well_volume"):
+		var area := node as Area3D
+		if area == null:
+			continue
+		area.body_entered.connect(_on_well_body_entered)
+		area.body_exited.connect(_on_well_body_exited)
+		if _exit_point == null:
+			_exit_point = area.get_node_or_null("ExitPoint") as Node3D
 	_target = get_tree().get_first_node_in_group("player") as Node3D
 	if _target != null:
 		_target_stats = _target.get_node_or_null("SurvivalStats") as SurvivalStats
@@ -64,8 +77,11 @@ func _physics_process(delta: float) -> void:
 		velocity.z = _safe_velocity.z
 	var motion := Vector3(velocity.x, 0.0, velocity.z) * delta
 	move_and_slide()
-	if state == State.CHASE and _use_agent_velocity and is_on_floor() and is_on_wall():
+	if state == State.TRAPPED and is_on_floor() and is_on_wall():
+		StepClimber.try_step_up(self, motion, step_height + 0.05, step_forward)
+	elif state == State.CHASE and _use_agent_velocity and is_on_floor() and is_on_wall():
 		StepClimber.try_step_up(self, motion, step_height, step_forward)
+	_update_fall()
 
 
 func _tick_state(delta: float) -> void:
@@ -78,6 +94,10 @@ func _tick_state(delta: float) -> void:
 			_tick_recover(delta)
 		State.STAGGER:
 			_tick_stagger(delta)
+		State.FALL:
+			_stop_agent()
+		State.TRAPPED:
+			_trapped(delta)
 
 
 func _chase(delta: float) -> void:
@@ -127,6 +147,7 @@ func _chase(delta: float) -> void:
 
 func _enter_chase() -> void:
 	state = State.CHASE
+	_agent.target_desired_distance = 1.0
 	_path_update_timer = 0.0
 	_stop_agent()
 
@@ -255,3 +276,71 @@ func _set_warning(enabled: bool) -> void:
 	if _material == null:
 		return
 	_material.albedo_color = _warning_color if enabled else _base_color
+
+
+func _on_well_body_entered(body: Node3D) -> void:
+	if body == self:
+		_inside_well = true
+
+
+func _on_well_body_exited(body: Node3D) -> void:
+	if body == self:
+		_inside_well = false
+		if state == State.TRAPPED:
+			_enter_chase()
+
+
+func _enter_trapped() -> void:
+	state = State.TRAPPED
+	_stop_agent()
+	_agent.target_desired_distance = 0.4
+	_path_update_timer = 0.0
+	if _exit_point != null:
+		_agent.target_position = _exit_point.global_position
+
+
+func _trapped(delta: float) -> void:
+	_use_agent_velocity = true
+	if _exit_point == null:
+		_enter_chase()
+		return
+	var exit_offset := Vector2(
+		global_position.x - _exit_point.global_position.x,
+		global_position.z - _exit_point.global_position.z
+	)
+	if exit_offset.length() < 0.5:
+		_enter_chase()
+		return
+	_path_update_timer -= delta
+	var path := _agent.get_current_navigation_path()
+	var next := _agent.get_next_path_position()
+	var desired := Vector3.ZERO
+	if not path.is_empty() and not _agent.is_navigation_finished():
+		var flat := Vector3(next.x - global_position.x, 0.0, next.z - global_position.z)
+		if flat.length() > 0.05:
+			desired = flat.normalized() * _move_speed
+	_agent.velocity = desired
+	if _path_update_timer <= 0.0:
+		_agent.target_position = _exit_point.global_position
+		_path_update_timer = 0.25 if path.is_empty() else 1.0
+
+
+func _update_fall() -> void:
+	if state in [State.TRAPPED, State.FALL]:
+		if state == State.FALL and is_on_floor():
+			if _inside_well:
+				_enter_trapped()
+			else:
+				_enter_chase()
+			_airborne_peak_y = global_position.y
+		return
+	if is_on_floor():
+		_airborne_peak_y = global_position.y
+		return
+	_airborne_peak_y = maxf(_airborne_peak_y, global_position.y)
+	if _airborne_peak_y - global_position.y > fall_threshold:
+		state = State.FALL
+		_use_agent_velocity = false
+		_agent.velocity = Vector3.ZERO
+		velocity.x = 0.0
+		velocity.z = 0.0

@@ -13,12 +13,14 @@ enum State { CHASE, WINDUP, RECOVER, STAGGER, DEAD }
 @export var separation_radius: float = 1.0
 @export var separation_weight: float = 1.5
 @export var gravity: float = 9.8
-@export var step_height: float = 0.25
+@export var step_height: float = 0.5
 @export var step_forward: float = 0.4
 @export var knockback_deceleration: float = 18.0
 @export var flash_duration: float = 0.08
 @export var sink_duration: float = 0.8
 @export var vertical_tolerance: float = 1.2
+@export var path_update_interval: float = 0.5
+@export var path_update_jitter: float = 0.2
 
 var state: State = State.CHASE
 var health: float = 100.0
@@ -31,6 +33,11 @@ var _base_color: Color
 var _warning_color := Color(0.75, 0.2, 0.15)
 var _flash_tween: Tween
 var _move_speed: float
+var _agent: NavigationAgent3D
+var _safe_velocity := Vector3.ZERO
+var _use_agent_velocity := false
+var _path_update_timer := 0.0
+var _has_path := false
 
 
 func _ready() -> void:
@@ -40,6 +47,8 @@ func _ready() -> void:
 	_material = _mesh.material_override.duplicate() as StandardMaterial3D
 	_mesh.material_override = _material
 	_base_color = _material.albedo_color
+	_agent = $NavigationAgent3D
+	_agent.velocity_computed.connect(_on_velocity_computed)
 	_target = get_tree().get_first_node_in_group("player") as Node3D
 	if _target != null:
 		_target_stats = _target.get_node_or_null("SurvivalStats") as SurvivalStats
@@ -50,16 +59,19 @@ func _physics_process(delta: float) -> void:
 		return
 	_tick_state(delta)
 	velocity.y = PlayerMotion.apply_gravity(velocity.y, gravity, delta)
+	if _use_agent_velocity:
+		velocity.x = _safe_velocity.x
+		velocity.z = _safe_velocity.z
+	var motion := Vector3(velocity.x, 0.0, velocity.z) * delta
 	move_and_slide()
-	if state == State.CHASE and is_on_floor() and is_on_wall():
-		var motion := Vector3(velocity.x, 0.0, velocity.z) * delta
+	if state == State.CHASE and _use_agent_velocity and is_on_floor() and is_on_wall():
 		StepClimber.try_step_up(self, motion, step_height, step_forward)
 
 
 func _tick_state(delta: float) -> void:
 	match state:
 		State.CHASE:
-			_chase()
+			_chase(delta)
 		State.WINDUP:
 			_tick_windup(delta)
 		State.RECOVER:
@@ -68,17 +80,67 @@ func _tick_state(delta: float) -> void:
 			_tick_stagger(delta)
 
 
-func _chase() -> void:
+func _chase(delta: float) -> void:
 	if _target == null:
-		velocity.x = 0.0
-		velocity.z = 0.0
+		_stop_agent()
 		return
 	if _is_target_in_reach():
 		_enter_windup()
 		return
-	var direction := _steering_direction()
-	velocity.x = direction.x * _move_speed
-	velocity.z = direction.z * _move_speed
+	_path_update_timer -= delta
+	var path := _agent.get_current_navigation_path()
+	var next := _agent.get_next_path_position()
+	if path.is_empty():
+		_agent.velocity = Vector3.ZERO
+		if _has_path:
+			_use_agent_velocity = false
+			velocity.x = 0.0
+			velocity.z = 0.0
+		else:
+			_use_agent_velocity = false
+			var direction := _steering_direction()
+			velocity.x = direction.x * _move_speed
+			velocity.z = direction.z * _move_speed
+	else:
+		_has_path = true
+		_use_agent_velocity = true
+		var desired := Vector3.ZERO
+		if not _agent.is_navigation_finished():
+			var flat := Vector3(next.x - global_position.x, 0.0, next.z - global_position.z)
+			if flat.length() > 0.05:
+				var combined := flat.normalized() + _separation_vector() * separation_weight
+				if combined.length_squared() > 0.0001:
+					desired = combined.normalized() * _move_speed
+		if not _agent.is_target_reachable():
+			var last := path[path.size() - 1]
+			var to_last := Vector2(last.x - global_position.x, last.z - global_position.z)
+			if to_last.length() < _agent.target_desired_distance:
+				desired = Vector3.ZERO
+		_agent.velocity = desired
+	if _path_update_timer <= 0.0:
+		_agent.target_position = _target.global_position
+		var jitter := path_update_jitter
+		_path_update_timer = randf_range(
+			path_update_interval - jitter, path_update_interval + jitter
+		)
+
+
+func _enter_chase() -> void:
+	state = State.CHASE
+	_path_update_timer = 0.0
+	_stop_agent()
+
+
+func _stop_agent() -> void:
+	_use_agent_velocity = false
+	_safe_velocity = Vector3.ZERO
+	_agent.velocity = Vector3.ZERO
+	velocity.x = 0.0
+	velocity.z = 0.0
+
+
+func _on_velocity_computed(safe_velocity: Vector3) -> void:
+	_safe_velocity = Vector3(safe_velocity.x, 0.0, safe_velocity.z)
 
 
 func _is_target_in_reach() -> bool:
@@ -93,6 +155,13 @@ func _is_target_in_reach() -> bool:
 func _steering_direction() -> Vector3:
 	var to_target := _target.global_position - global_position
 	var direction := Vector3(to_target.x, 0.0, to_target.z).normalized()
+	direction += _separation_vector() * separation_weight
+	if direction.length_squared() < 0.0001:
+		return Vector3.ZERO
+	return direction.normalized()
+
+
+func _separation_vector() -> Vector3:
 	var separation := Vector3.ZERO
 	for node in get_tree().get_nodes_in_group("zombies"):
 		if node == self or not (node is Node3D):
@@ -103,13 +172,11 @@ func _steering_direction() -> Vector3:
 		var distance := flat.length()
 		if distance > 0.001 and distance < separation_radius:
 			separation += flat / distance * (1.0 - distance / separation_radius)
-	direction += separation * separation_weight
-	if direction.length_squared() < 0.0001:
-		return Vector3.ZERO
-	return direction.normalized()
+	return separation
 
 
 func _enter_windup() -> void:
+	_stop_agent()
 	state = State.WINDUP
 	_state_time = windup_duration
 	velocity.x = 0.0
@@ -135,7 +202,7 @@ func _tick_recover(delta: float) -> void:
 	velocity.z = 0.0
 	_state_time -= delta
 	if _state_time <= 0.0:
-		state = State.CHASE
+		_enter_chase()
 
 
 func _tick_stagger(delta: float) -> void:
@@ -157,6 +224,7 @@ func take_damage(amount: float, knockback_velocity: Vector3, stagger_duration: f
 		return
 	state = State.STAGGER
 	_state_time = maxf(stagger_duration, 0.0)
+	_stop_agent()
 	velocity = Vector3(knockback_velocity.x, 0.0, knockback_velocity.z)
 	_set_warning(false)
 	_flash()

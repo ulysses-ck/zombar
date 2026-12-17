@@ -1485,11 +1485,10 @@ func _on_well_body_exited(body: Node3D) -> void:
 
 - [ ] **Paso 5 — implementar los estados**
 
-1. En `_physics_process`, reemplazar el bloque final de `StepClimber` por:
+1. En `_physics_process`, reemplazar el bloque final de `StepClimber` por (reutilizando el `motion` pre-colisión que ya calcula Task 4 antes de `move_and_slide()`):
 
 ```gdscript
 	if state == State.TRAPPED and is_on_floor() and is_on_wall():
-		var motion := Vector3(velocity.x, 0.0, velocity.z) * delta
 		StepClimber.try_step_up(self, motion, step_height + 0.05, step_forward)
 	elif (
 		state == State.CHASE
@@ -1497,7 +1496,6 @@ func _on_well_body_exited(body: Node3D) -> void:
 		and is_on_floor()
 		and is_on_wall()
 	):
-		var motion := Vector3(velocity.x, 0.0, velocity.z) * delta
 		StepClimber.try_step_up(self, motion, step_height, step_forward)
 	_update_fall()
 ```

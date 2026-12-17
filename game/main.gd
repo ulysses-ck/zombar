@@ -8,6 +8,7 @@ extends Node3D
 @onready var hud: HUD = $HUD
 @onready var sun: DirectionalLight3D = $DirectionalLight3D
 @onready var world_environment: WorldEnvironment = $WorldEnvironment
+@onready var navigation: NavigationService = $NavigationService
 
 
 func _ready() -> void:
@@ -15,9 +16,10 @@ func _ready() -> void:
 	var combat: PlayerCombat = player.get_node("PlayerCombat")
 	session.setup(clock, stats)
 	session.ended.connect(_on_session_ended)
-	horde.setup(clock)
 	lighting.setup(clock, sun, world_environment.environment)
 	hud.bind(clock, stats, combat)
+	await navigation.wait_until_ready()
+	horde.setup(clock)
 
 
 func _on_session_ended(result: GameSession.Result) -> void:

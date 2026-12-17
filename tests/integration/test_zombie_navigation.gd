@@ -192,3 +192,72 @@ func test_fall_outside_the_well_returns_to_chase() -> void:
 	assert_true(saw_fall)
 	assert_false(trapped)
 	assert_true(landed)
+
+
+func _spawn_house_world() -> void:
+	var house: House = HouseScene.instantiate()
+	_root.add_child(house)
+	_service = ServiceScript.new()
+	_root.add_child(_service)
+	await wait_for_signal(_service.navigation_ready, 25.0)
+
+
+func test_zombie_crosses_the_window_link_into_the_house() -> void:
+	await _spawn_house_world()
+	var target := _spawn_target(Vector3(-2.0, 0.1, -1.4))
+	var zombie := _spawn_zombie(Vector3(3.0, 0.05, -1.4))
+	var saw_traverse := false
+	for frame in 600:
+		await wait_physics_frames(1)
+		if zombie.state == Zombie.State.TRAVERSE:
+			saw_traverse = true
+		if saw_traverse and zombie.state == Zombie.State.CHASE and zombie.global_position.x < -0.5:
+			break
+	assert_true(saw_traverse)
+	assert_lt(zombie.global_position.x, -0.5)
+	await wait_physics_frames(5)
+	var shape := zombie.get_node("CollisionShape3D") as CollisionShape3D
+	assert_false(shape.disabled)
+	assert_true(zombie.is_on_floor())
+
+
+func test_damage_mid_traverse_restores_collision_at_the_exit() -> void:
+	await _spawn_house_world()
+	var target := _spawn_target(Vector3(-2.0, 0.1, -1.4))
+	var zombie := _spawn_zombie(Vector3(3.0, 0.05, -1.4))
+	var saw := false
+	for frame in 600:
+		await wait_physics_frames(1)
+		if zombie.state == Zombie.State.TRAVERSE:
+			saw = true
+			break
+	assert_true(saw)
+	zombie.take_damage(10.0, Vector3.ZERO, 0.5)
+	assert_eq(zombie.state, Zombie.State.STAGGER)
+	assert_null(zombie._traverse_tween)
+	var shape := zombie.get_node("CollisionShape3D") as CollisionShape3D
+	await wait_physics_frames(2)
+	assert_false(shape.disabled)
+	var offset := Vector2(zombie.global_position.x + 1.0, zombie.global_position.z + 1.4)
+	assert_lt(offset.length(), 0.6)
+
+
+func test_death_mid_traverse_does_not_leave_a_ghost() -> void:
+	await _spawn_house_world()
+	var target := _spawn_target(Vector3(-2.0, 0.1, -1.4))
+	var zombie := _spawn_zombie(Vector3(3.0, 0.05, -1.4))
+	var saw := false
+	for frame in 600:
+		await wait_physics_frames(1)
+		if zombie.state == Zombie.State.TRAVERSE:
+			saw = true
+			break
+	assert_true(saw)
+	zombie.take_damage(100.0, Vector3.ZERO, 0.0)
+	assert_eq(zombie.state, Zombie.State.DEAD)
+	assert_false(zombie.is_in_group("zombies"))
+	var shape := zombie.get_node("CollisionShape3D") as CollisionShape3D
+	await wait_physics_frames(2)
+	assert_true(shape.disabled)
+	var offset := Vector2(zombie.global_position.x + 1.0, zombie.global_position.z + 1.4)
+	assert_lt(offset.length(), 0.6)

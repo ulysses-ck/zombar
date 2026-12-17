@@ -1,7 +1,7 @@
 class_name Zombie
 extends CharacterBody3D
 
-enum State { CHASE, WINDUP, RECOVER, STAGGER, FALL, TRAPPED, DEAD }
+enum State { CHASE, WINDUP, RECOVER, STAGGER, FALL, TRAPPED, TRAVERSE, DEAD }
 
 @export var max_health: float = 100.0
 @export var speed: float = 4.2
@@ -20,6 +20,7 @@ enum State { CHASE, WINDUP, RECOVER, STAGGER, FALL, TRAPPED, DEAD }
 @export var sink_duration: float = 0.8
 @export var vertical_tolerance: float = 1.2
 @export var fall_threshold: float = 0.8
+@export var traverse_duration: float = 0.4
 @export var path_update_interval: float = 0.5
 @export var path_update_jitter: float = 0.2
 
@@ -42,6 +43,9 @@ var _has_path := false
 var _inside_well := false
 var _exit_point: Node3D
 var _airborne_peak_y := 0.0
+var _shape: CollisionShape3D
+var _traverse_tween: Tween
+var _traverse_exit := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -53,6 +57,8 @@ func _ready() -> void:
 	_base_color = _material.albedo_color
 	_agent = $NavigationAgent3D
 	_agent.velocity_computed.connect(_on_velocity_computed)
+	_shape = get_node("CollisionShape3D") as CollisionShape3D
+	_agent.link_reached.connect(_on_link_reached)
 	_airborne_peak_y = global_position.y
 	for node in get_tree().get_nodes_in_group("well_volume"):
 		var area := node as Area3D
@@ -69,6 +75,8 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
+		return
+	if state == State.TRAVERSE:
 		return
 	_tick_state(delta)
 	velocity.y = PlayerMotion.apply_gravity(velocity.y, gravity, delta)
@@ -237,6 +245,7 @@ func _tick_stagger(delta: float) -> void:
 func take_damage(amount: float, knockback_velocity: Vector3, stagger_duration: float) -> void:
 	if state == State.DEAD or amount <= 0.0:
 		return
+	_cancel_traverse()
 	health = maxf(health - amount, 0.0)
 	if health <= 0.0:
 		_set_warning(false)
@@ -326,7 +335,7 @@ func _trapped(delta: float) -> void:
 
 
 func _update_fall() -> void:
-	if state in [State.TRAPPED, State.FALL]:
+	if state in [State.TRAVERSE, State.TRAPPED, State.FALL]:
 		if state == State.FALL and is_on_floor():
 			if _inside_well:
 				_enter_trapped()
@@ -344,3 +353,40 @@ func _update_fall() -> void:
 		_agent.velocity = Vector3.ZERO
 		velocity.x = 0.0
 		velocity.z = 0.0
+
+
+func _on_link_reached(details: Dictionary) -> void:
+	if state != State.CHASE:
+		return
+	var entry: Vector3 = details.get("link_entry_position", global_position)
+	var exit: Vector3 = details.get("link_exit_position", global_position)
+	state = State.TRAVERSE
+	_use_agent_velocity = false
+	_agent.velocity = Vector3.ZERO
+	_safe_velocity = Vector3.ZERO
+	velocity = Vector3.ZERO
+	_traverse_exit = exit
+	_shape.set_deferred("disabled", true)
+	global_position = entry
+	if _traverse_tween != null and _traverse_tween.is_valid():
+		_traverse_tween.kill()
+	_traverse_tween = create_tween()
+	_traverse_tween.tween_property(self, "global_position", exit, traverse_duration)
+	_traverse_tween.tween_callback(_finish_traverse)
+
+
+func _finish_traverse() -> void:
+	_traverse_tween = null
+	global_position = _traverse_exit
+	_shape.set_deferred("disabled", false)
+	_enter_chase()
+
+
+func _cancel_traverse() -> void:
+	if _traverse_tween != null and _traverse_tween.is_valid():
+		_traverse_tween.kill()
+	_traverse_tween = null
+	if state == State.TRAVERSE:
+		global_position = _traverse_exit
+		_shape.set_deferred("disabled", false)
+		_enter_chase()

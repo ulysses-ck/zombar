@@ -1,10 +1,10 @@
 # Zombar
 
-Survival 3D de zombies en un mundo continuo, con vida de base o nómada, combate melee de hordas y un entorno deformable y destructible. Un survival arcade, directo y menos simulacionista, con estética low-poly/semi-estilizada.
+Survival 3D de zombies en un mundo continuo, con vida de base o nómada, combate simcade con desmembramiento y un entorno deformable y destructible. Estética low-poly/semi-estilizada.
 
 ## Estado
 
-Base jugable en construcción. Primer corte: movimiento y cámara en sala graybox. El objetivo es publicar el juego completo en itch.io para público abierto.
+MVP-0 "La horda" y el corte A de MVP-1 "La casa navegable" están aprobados y jugados. Siguientes pasos: diseño del corte B de MVP-1 y aprobación del diseño de MVP-2. El objetivo es publicar una build jugable en itch.io para público abierto.
 
 ## Publicación
 
@@ -17,6 +17,10 @@ Base jugable en construcción. Primer corte: movimiento y cámara en sala graybo
 - [Statement of Intent](docs/intent/zombar.md)
 - [Capability Map](spec/capability-map.md)
 - [Spec del MVP](spec/SPEC-mvp.md)
+- [Diseño MVP-0: La horda](docs/superpowers/specs/2026-12-13-mvp0-la-horda-design.md)
+- [Diseño MVP-1: La casa](docs/superpowers/specs/2026-12-15-mvp1-la-casa-design.md)
+- [Diseño MVP-2: Combate simcade (propuesto)](docs/superpowers/specs/2026-12-18-mvp2-combate-simcade-design.md)
+- [Guías de arte](docs/art/README.md)
 - [ADR-001: Terreno y destrucción](docs/decisions/0001-terrain-and-destruction.md)
 - [ADR-002: Navegación y traversal](docs/decisions/0002-navigation-and-traversal.md)
 
@@ -51,8 +55,13 @@ El binario Linux de `.tools/` se usa para los tests headless y, con un entorno g
 - Ratón: mirar.
 - Shift: correr.
 - Space: saltar.
-- V: alternar primera/tercera persona.
-- Clic: capturar; Esc: liberar o recapturar (todavía no hay menú de pausa).
+- Clic izquierdo: atacar (bate).
+- Clic derecho: empujar.
+- C: alternar primera/tercera persona.
+- E: interactuar (reservado para el corte B).
+- Esc: liberar o recapturar el ratón.
+- R: reiniciar al terminar la partida.
+- F3: toggle de rebake en debug (herramienta de desarrollo).
 
 ## Licencia
 

@@ -32,7 +32,7 @@ El proyecto se construye como un conjunto de módulos independientes y testeable
 
 ## Orden de construcción
 
-**MVP (build para amigos):**
+**MVP (build para itch.io):**
 `core-runtime` → `player-controller` → `survival-stats` → `interaction-world` → `melee-combat` → `navigation-service` → `zombie-ai` → `hud-ui` → `fortification` (barricada) → `destructible-props` (un prop)
 
 **V1 (demo en itch.io):**

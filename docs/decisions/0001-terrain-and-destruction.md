@@ -10,7 +10,7 @@ Aceptado — con spike técnico pendiente para V1.
 
 ## Contexto
 
-Zombar necesita un mundo continuo y alterable: el jugador debe poder deformar el terreno y destruir edificios. El proyecto lo lleva un solo desarrollador, ~10 h/semana, sin experiencia previa en Godot/3D, con estética low-poly, objetivo inicial de una build para amigos (MVP) y luego una publicación abierta en itch.io.
+Zombar necesita un mundo continuo y alterable: el jugador debe poder deformar el terreno y destruir edificios. El proyecto lo lleva un solo desarrollador, ~10 h/semana, sin experiencia previa en Godot/3D, con estética low-poly, objetivo inicial de una build pública de MVP directa en itch.io.
 
 La visión mezcla tres enfoques que suelen confundirse:
 

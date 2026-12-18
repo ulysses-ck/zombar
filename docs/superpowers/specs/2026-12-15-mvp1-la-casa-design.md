@@ -3,7 +3,7 @@
 - **Estado:** aprobado
 - **Fecha:** 2026-12-15
 - **Aprobado:** 2026-12-15
-- **Hito:** MVP-1, build para amigos
+- **Hito:** MVP-1, build para itch.io
 - **Spec:** [`../../../spec/SPEC-mvp.md`](../../../spec/SPEC-mvp.md)
 - **Capability map:** [`../../../spec/capability-map.md`](../../../spec/capability-map.md)
 - **ADR de navegación:** [`../../../docs/decisions/0002-navigation-and-traversal.md`](../../../docs/decisions/0002-navigation-and-traversal.md)
@@ -33,7 +33,7 @@ El primer corte, **A — La casa navegable**, construye el escenario y la navega
 
 ### De MVP-1 completo
 
-Los 14 criterios de `spec/SPEC-mvp.md`: mover, correr, saltar y subir escaleras; cámara 1ª/3ª; puertas, ventanas y cortinas; stealth por línea de visión; entrada de zombies por ventana; barricada atacada; pozo con caída y rampa; soga; combate; HUD; noche de 5–10 minutos; prop destructible; feedback de amigos. Además: build de Windows y SFX placeholder.
+Los 14 criterios de `spec/SPEC-mvp.md`: mover, correr, saltar y subir escaleras; cámara 1ª/3ª; puertas, ventanas y cortinas; stealth por línea de visión; entrada de zombies por ventana; barricada atacada; pozo con caída y rampa; soga; combate; HUD; noche de 5–10 minutos; prop destructible; feedback de jugadores. Además: build de Windows y SFX placeholder.
 
 ## Alcance
 
@@ -64,7 +64,7 @@ Los 14 criterios de `spec/SPEC-mvp.md`: mover, correr, saltar y subir escaleras;
 |---|---|---|
 | B — Interacción | Puertas, ventanas y cortinas; prompts; línea de visión; links dinámicos; soga one-way | 4, 5, 6, 9 |
 | C — Defensa | Barricadas; zombie atacando barricada; prop pre-fracturado | 7, 13 |
-| D — Cierre | SFX placeholder; export Windows; playtest con amigos; pulido | 1, 10, 14 |
+| D — Cierre | SFX placeholder; export Windows; playtest con jugadores; pulido | 1, 10, 14 |
 
 El orden B → C → D es una propuesta, no una obligación: cada corte se aprueba con su propio diseño antes de planificarse.
 
@@ -385,6 +385,6 @@ Playtest del corte A con checklist:
 1. **A — La casa navegable** (este documento): casa, patio, pozo, navegación, IA.
 2. **B — Interacción:** puertas, ventanas, cortinas, prompts, línea de visión, links dinámicos, soga.
 3. **C — Defensa:** barricadas, ataque a barricada, prop destructible.
-4. **D — Cierre:** SFX placeholder, export a Windows, playtest con amigos y pulido.
+4. **D — Cierre:** SFX placeholder, export a Windows, playtest con jugadores y pulido.
 
 Cada corte se diseña, planifica e implementa por separado; no se abre el siguiente hasta que el anterior esté jugado y aprobado.

@@ -17,7 +17,7 @@ El jugador entra en una sala graybox, ve una horda que converge desde los bordes
 
 ## Éxito
 
-1. Un amigo juega 5 minutos en la máquina del desarrollador, sin explicación previa: la pista de controles está en pantalla.
+1. Un jugador externo juega 5 minutos en la máquina del desarrollador, sin explicación previa: la pista de controles está en pantalla.
 2. El bate conecta con 1–3 zombies y se siente contundente: reacción visible, knockback y un golpe que se puede leer.
 3. El empuje abre espacio de forma clara; la stamina limita el spam y el sprint.
 4. La horda presiona sin formar un bloque ni trabarse en pilares.

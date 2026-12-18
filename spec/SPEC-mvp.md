@@ -10,7 +10,7 @@
 
 ## Objetivo
 
-Construir una build jugable para un par de amigos que valide el bucle central: **moverse por una casa en 3D, interactuar con su entorno, combatir una horda con melee y sobrevivir una noche**. No es una demo pública ni el juego completo: es el primer corte vertical que demuestra que la fantasía funciona.
+Construir una build jugable para itch.io que valide el bucle central: **moverse por una casa en 3D, interactuar con su entorno, combatir una horda con melee y sobrevivir una noche**. No es el juego completo: es el primer corte vertical que demuestra que la fantasía funciona.
 
 El jugador debe poder:
 
@@ -44,7 +44,7 @@ El jugador debe poder:
 ## Hitos
 
 - **MVP-0 — "La horda" (gate interno):** sala graybox, movimiento + cámara, bate, empuje, 8–10 zombies, salud/stamina. Valida el feel antes de invertir en la casa.
-- **MVP-1 — "La casa" (build para amigos):** el alcance de este spec. Casa de dos plantas, patio con pozo/rampa de prueba y actualización de navegación.
+- **MVP-1 — "La casa" (build para itch.io):** el alcance de este spec. Casa de dos plantas, patio con pozo/rampa de prueba y actualización de navegación.
 
 Horizonte orientativo, revisable tras MVP-0: MVP-0 ~2–3 meses; MVP-1 ~4–6 meses adicionales a 10 h/semana. Si el combate no convence en MVP-0, se itera ahí; no se avanza a la casa.
 
@@ -54,7 +54,7 @@ Horizonte orientativo, revisable tras MVP-0: MVP-0 ~2–3 meses; MVP-1 ~4–6 me
 - **Lenguaje:** GDScript tipado. No C# en el MVP: prima la iteración y el ecosistema.
 - **Render:** Forward+ (desktop). Objetivo 60 FPS en PC de gama media; mínimo aceptable 30 FPS.
 - **Navegación:** `NavigationRegion3D` + `NavigationLink3D` + `NavigationAgent3D`, detrás de `NavigationService` (ver ADR-002).
-- **Plataforma:** Windows desktop; build privada para amigos. itch.io más adelante.
+- **Plataforma:** Windows desktop; build pública directa en itch.io.
 - **Arte:** low-poly/semi-estilizado. El MVP permite graybox y assets CC0/placeholder; el arte final no bloquea el MVP.
 - **Audio:** SFX placeholder; música no es requisito.
 - **Localización:** sistema de traducciones de Godot (`.csv`/`.po`), inglés primero; español y otros idiomas después sin tocar código.
@@ -176,7 +176,7 @@ func _physics_process(delta: float) -> void:
 - **Navegación:** `get_path` entre regiones, link deshabilitado por barricada, pozo con rampa (el agente alcanza el fondo y sale) y rebake al habilitar la pieza de escalera precolocada.
 - **Playtest manual** con checklist: melee, empuje, horda, cámara 1ª/3ª, legibilidad nocturna, stealth con cortinas.
 - Sin porcentaje de cobertura obligatorio; la lógica de gameplay testeable debe tener tests y ningún test roto se silencia.
-- Cada playtest con amigos deja notas en `docs/playtests/YYYY-MM-DD.md`: qué se probó, qué funcionó, qué confundió, qué se corta.
+- Cada playtest con jugadores deja notas en `docs/playtests/YYYY-MM-DD.md`: qué se probó, qué funcionó, qué confundió, qué se corta.
 
 ## Límites
 
@@ -186,7 +186,7 @@ func _physics_process(delta: float) -> void:
 
 ## Criterios de éxito
 
-El MVP está terminado cuando un amigo puede, sin ayuda del desarrollador:
+El MVP está terminado cuando un jugador puede, sin ayuda del desarrollador:
 
 1. Abrir la build en Windows y empezar a jugar.
 2. Moverse, correr, saltar y subir escaleras sin atravesar geometría.
@@ -227,4 +227,4 @@ Y cuando el desarrollador pueda decir: "quiero volver a jugar una noche más".
 4. **Profundidad del stealth (V1).** ¿Solo línea de visión o también ruido, luz y memoria de los zombies?
 5. **Pipeline de arte.** ¿Blender para props/edificios, Mixamo para animaciones, o arte propio? ¿Quién modela y anima?
 6. **Nombre y marca.** ¿Zombar está disponible en itch.io, dominio y búsqueda de trademarks? Conviene comprobarlo antes de anunciar.
-7. **Publicación.** ¿Build gratuita en itch.io, demo, o page privada para amigos? Se decide cerca del MVP-1.
+7. **Publicación.** Build pública directa en itch.io; el formato (gratuita o de pago) se decide cerca del MVP-1.

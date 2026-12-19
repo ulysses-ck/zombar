@@ -144,7 +144,7 @@ func interact(_player: Node3D) -> void:
 ```
 
 - La base es un `Area3D` en la capa 16, `collision_mask = 0`, `monitoring = false`, `monitorable = true`. El área de interacción es una caja chica alrededor del asa/pomo, no todo el objeto. Cada asa tiene una malla visible de graybox (caja o cilindro de ~0,15 m).
-- Puertas y ventanas se interactúan desde ambas caras: cada hoja lleva un asa visible de cada lado (`HandleFront` y `HandleBack`) y el `Interactable` tiene dos `CollisionShape3D` de interacción, uno por cara, que sobresalen ~0,05–0,1 m de la hoja/sash para que la propia hoja (capa 2) no ocluya el área en el raycast. Las áreas cuelgan del `Pivot` (como hijas del `Area3D` raíz) para acompañar el giro de la hoja; el sensor no necesita reglas especiales.
+- Puertas y ventanas se interactúan desde ambas caras: cada hoja lleva un asa visible de cada lado (`HandleFront` y `HandleBack`) y el `Interactable` tiene dos `CollisionShape3D` de interacción, uno por cara, que sobresalen ~0,05–0,1 m de la hoja/sash para que la propia hoja (capa 2) no ocluya el área en el raycast. Las formas de interacción son hijas directas del `Area3D` raíz (en Godot una `CollisionShape3D` solo aporta forma física a su padre directo; anidarla bajo `Pivot` la deja sin efecto) y se sincronizan cada frame de física con la transformada global de `Pivot` para acompañar el giro de la hoja; el sensor no necesita reglas especiales.
 - El sensor es `InteractionSensor`, hijo del jugador. Exporta `max_distance = 2.5`, `ray_length = 6.5`, `ray_mask = 2 | 16`, `camera_path`. Cada frame de física lanza un rayo desde la cámara hacia adelante, con `collide_with_areas = true` y `collide_with_bodies = true`, excluyendo al jugador. Si el primer impacto es un `Interactable`, está a ≤2,5 m del pecho del jugador y `can_interact()` es verdadero, se convierte en el target.
 - El sensor emite `target_changed(target: Interactable)` y `prompt_changed(prompt: String)`. El HUD muestra `[E] <prompt>`; el jugador usa `target` al presionar `interact`.
 - El sensor reevalúa el prompt del target cada frame y emite solo cuando cambia. Así el prompt pasa de "Open door" a "Close door" sin que cada objeto conozca el HUD.
@@ -157,7 +157,7 @@ func interact(_player: Node3D) -> void:
 `game/interaction/door.gd` y `door.tscn`:
 
 - `Door extends Interactable`. Exporta `link_path`, `width = 1.2`, `height = 2.2`, `open_angle_deg = 90.0`, `swing_duration = 0.25`, `starts_open = false`.
-- Nodos: `Pivot` (Node3D en la bisagra), `Leaf` (`AnimatableBody3D` en la capa 2, con caja de `width × height × 0.1`), `HandleFront` y `HandleBack` (mallas chicas en el borde libre, una por cara) y dos `CollisionShape3D` de interacción bajo `Pivot`, uno por cara, sobresaliendo de la hoja.
+- Nodos: `Pivot` (Node3D en la bisagra), `Leaf` (`AnimatableBody3D` en la capa 2, con caja de `width × height × 0.1`), `HandleFront` y `HandleBack` (mallas chicas en el borde libre, una por cara) y dos `CollisionShape3D` de interacción (hijas directas del `Area3D` raíz, sincronizadas con `Pivot` en `_physics_process`), uno por cara, sobresaliendo de la hoja.
 - `get_prompt()` devuelve "Close door" o "Open door" según `is_open`.
 - `interact()` llama a `toggle()`. `toggle()` anima el pivote 90° en 0,25 s, cambia `_is_open`, habilita/deshabilita el link y emite `state_changed`.
 - Al abrir, el link se habilita al inicio de la animación; al cerrar, se deshabilita al inicio. Un zombie que ya está cruzando termina su tween; uno que todavía no inició `TRAVERSE` es rechazado en `_on_link_reached` y recalcula su path (ver FSM del zombie).
@@ -170,7 +170,7 @@ func interact(_player: Node3D) -> void:
 `game/interaction/house_window.gd` y `window.tscn`:
 
 - `HouseWindow extends Interactable` (el nombre evita el conflicto con el `Window` nativo de Godot). Exporta `link_path`, `width = 1.2`, `height = 1.2`, `sill = 0.9`, `open_angle_deg = 60.0`, `swing_duration = 0.3`, `starts_open = false`.
-- Nodos: `Pivot` (bisagra vertical a un lado), `Sash` (`AnimatableBody3D` en la capa 2, con caja de `width × height × 0.06`), `HandleFront` y `HandleBack` en el borde libre y dos `CollisionShape3D` de interacción bajo `Pivot`, uno por cara, sobresaliendo del sash.
+- Nodos: `Pivot` (bisagra vertical a un lado), `Sash` (`AnimatableBody3D` en la capa 2, con caja de `width × height × 0.06`), `HandleFront` y `HandleBack` en el borde libre y dos `CollisionShape3D` de interacción (hijas directas del `Area3D` raíz, sincronizadas con `Pivot` en `_physics_process`), uno por cara, sobresaliendo del sash.
 - `get_prompt()` devuelve "Close window" o "Open window".
 - `interact()` alterna la hoja y el link. La hoja cerrada bloquea físicamente y bloquea la visión; la abierta gira hacia afuera y deja el hueco libre.
 - `is_open` es público; la soga lo consulta. La ventana emite `state_changed`.
@@ -246,9 +246,9 @@ House
     WindowPatioLink             (NavigationLink3D, capa 1; ya existía)
     RopeLink                    (NavigationLink3D, capa 2, one-way)
   NavBlockers
-    DoorSouthBlocker            (StaticBody3D, capa 8, grupos nav_ground + nav_patio)
-    DoorInnerBlocker            (StaticBody3D, capa 8, grupo nav_ground)
-    WindowPatioBlocker          (StaticBody3D, capa 8, grupos nav_ground + nav_patio)
+    DoorSouthBlocker            (StaticBody3D, capa 8, grupos nav_ground + nav_upper + nav_patio)
+    DoorInnerBlocker            (StaticBody3D, capa 8, grupos nav_ground + nav_upper)
+    WindowPatioBlocker          (StaticBody3D, capa 8, grupos nav_ground + nav_upper + nav_patio)
   WellVolume                    (sin cambios)
   SiegePoints
     SiegeSouthDoor, SiegePatioA, SiegePatioB, SiegePatioC, SiegeNorth, SiegeEast
@@ -264,7 +264,7 @@ House
   - derecha: `_box(-0.15, 4.5, 0.6, 0.3, 1.2, 2.8, both)`
 - La ventana superior queda en `(-0.15, 3.0, -1.4)`, rotada 90°, con cortinas del lado interior. La soga cuelga por fuera, desplazada ~1,2 m de la pared para no chocar con la hoja de la ventana inferior; el extremo inferior cae en el patio, fuera del pozo.
 - `WindowPatioLink` conserva su id `window_patio`. Los ids nuevos son `door_south`, `door_inner` y `rope` (el `NavigationService` deriva el id del nombre del nodo).
-- Los bloqueadores de navmesh miden ~0,1 m de espesor, 2,2 m de alto y el ancho del hueco + 0,2 m. Están centrados en el umbral y no tienen malla.
+- Los bloqueadores de navmesh miden ~0,1 m de espesor, 2,2 m de alto y el ancho del hueco + 0,2 m. Están centrados en el umbral y no tienen malla. Los tres van también en `nav_upper`: como `UpperRegion` vuelve a hornear los suelos de planta baja (las cajas de suelo están en `nav_ground` + `nav_upper`), sin incluirlos en `nav_upper` esa segunda capa de navmesh a nivel de suelo esquiva el bloqueador. Verificado en headless: con los bloqueadores en `nav_upper`, el espesor de 0,1 m alcanza y no hace falta engrosarlos.
 - `House._nav_mesh()` cambia `geometry_collision_mask` de `2` a `2 | 8`.
 - Los links de puertas/ventanas son bidireccionales, `enabled` según el estado inicial. El link de la soga es `bidirectional = false`, `navigation_layers = 2`, `enabled = true`.
 
@@ -324,7 +324,7 @@ House
 
 - `test_window_link_shortens_the_route_from_the_patio`: con el bloqueador permanente, deshabilitar el link deja el interior inalcanzable desde el patio; se conserva la aserción de no alcanzable y se ajustan las longitudes.
 - `test_zombie_crosses_the_window_link_into_the_house`: abre `WindowLower` antes de esperar el cruce.
-- `test_house_builds_graybox_geometry_regions_and_marks`: la pared este superior pasa de 1 a 4 cajas; la cuenta de `Geometry` sube de 36 a 39 estáticos y de 10 a 13 mallas. `WindowPatioLink` se busca en `Links/`.
+- `test_house_builds_graybox_geometry_regions_and_marks`: la pared este superior pasa de 1 a 4 cajas; la cuenta de `Geometry` sube de 36 a 39 estáticos, mientras las mallas directas siguen en 10 (los escalones; las mallas de cada caja son hijas de su `StaticBody3D`). `WindowPatioLink` se busca en `Links/`.
 - Tests de navegación/combate que asumen persecución permanente: desactivan la percepción del zombie (`perception_enabled = false`) para aislar su objeto. Los tests de stealth la dejan activa.
 - No se borra, silencia ni relaja ninguna aserción; las que cambian se adaptan a las reglas nuevas.
 

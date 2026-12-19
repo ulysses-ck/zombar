@@ -1,7 +1,8 @@
 # Diseño — MVP-2 "Combate simcade y desmembramiento"
 
-- **Estado:** propuesto — pendiente de aprobación
+- **Estado:** aprobado
 - **Fecha:** 2026-12-18
+- **Aprobado:** 2026-12-18
 - **Hito:** MVP-2
 - **Intent:** [`../../../docs/intent/zombar.md`](../../../docs/intent/zombar.md)
 - **Spec del MVP:** [`../../../spec/SPEC-mvp.md`](../../../spec/SPEC-mvp.md)
@@ -445,7 +446,9 @@ Playtest de una noche completa (5 min) con checklist en `docs/playtests/`:
 
 Cada corte se planifica, aprueba y juega por separado; no se abre el siguiente sin cerrar el anterior. MVP-2 se implementa después de MVP-1 (o cuando el usuario lo decida) y no modifica el alcance de los cortes B–D de MVP-1. Cada plan de corte se escribe contra el `main` vigente en ese momento: con el orden por defecto, el plan de 2A arranca después de MVP-1 D; si el usuario decide adelantar MVP-2, 2A se planifica sobre el `main` actual (MVP-1 corte A) y los roces con B–D (escena de la casa, acción `interact`, raycast/prompt del HUD) se resuelven en los planes de esos cortes, sin duplicar features.
 
-## Preguntas para aprobar
+## Aprobación
+
+Aprobado el 2026-12-18. Las cinco preguntas se respondieron afirmativamente; para la escopeta, dos perdigones en la cabeza a corta distancia rematan a un tullido.
 
 1. ¿El marco y los cortes propuestos (2A cuerpo/desmembramiento, 2B armas/inventario, 2C integración de arte) van en ese orden?
 2. ¿Los valores iniciales de la tabla —en especial bate con 5 objetivos y caída del 25 % por objetivo extra, coste 14 + 6/extra, y vida de cabeza de tullido 20 para que un bate lo remate de un golpe— sirven como punto de partida?

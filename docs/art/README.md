@@ -1,6 +1,6 @@
 # Arte de Zombar — guías de modelado y rig
 
-- **Estado:** guías de trabajo para MVP-2 (se ajustan si cambia el diseño aprobado)
+- **Estado:** guías vigentes para MVP-2 (aprobadas con el diseño; se ajustan si cambia el alcance)
 - **Fecha:** 2026-12-18
 - **Licencia:** los assets originales se publican bajo MIT (ver [`LICENSE`](../../LICENSE))
 - **Guías:**
@@ -8,7 +8,7 @@
   - [Armas](armas.md)
   - [Rig y animaciones](rig-y-animaciones.md)
 
-Estas guías fijan el contrato de arte para que el modelado en Blender pueda empezar en paralelo a la aprobación del diseño de MVP-2 y a la implementación. Si el diseño cambia, se actualizan estas guías antes de tocar los GLB.
+Estas guías fijan el contrato de arte para que el modelado en Blender pueda empezar ya, en paralelo a la implementación de MVP-2. Si el diseño cambia, se actualizan estas guías antes de tocar los GLB.
 
 ## Quién hace qué
 

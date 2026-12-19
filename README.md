@@ -4,7 +4,7 @@ Survival 3D de zombies en un mundo continuo, con vida de base o nómada, combate
 
 ## Estado
 
-MVP-0 "La horda" y el corte A de MVP-1 "La casa navegable" están aprobados y jugados; el diseño de MVP-2 "Combate simcade y desmembramiento" también está aprobado. Siguiente paso: diseño del corte B de MVP-1. El objetivo es publicar una build jugable en itch.io para público abierto.
+MVP-0 "La horda" y el corte A de MVP-1 "La casa navegable" están aprobados y jugados; los diseños del corte B de MVP-1 "Interacción, stealth y soga" y de MVP-2 "Combate simcade y desmembramiento" también están aprobados. Siguiente paso: planificar e implementar el corte B de MVP-1. El objetivo es publicar una build jugable en itch.io para público abierto.
 
 ## Publicación
 
@@ -19,6 +19,7 @@ MVP-0 "La horda" y el corte A de MVP-1 "La casa navegable" están aprobados y ju
 - [Spec del MVP](spec/SPEC-mvp.md)
 - [Diseño MVP-0: La horda](docs/superpowers/specs/2026-12-13-mvp0-la-horda-design.md)
 - [Diseño MVP-1: La casa](docs/superpowers/specs/2026-12-15-mvp1-la-casa-design.md)
+- [Diseño MVP-1 corte B: Interacción, stealth y soga](docs/superpowers/specs/2026-12-18-mvp1-corte-b-interaccion-design.md)
 - [Diseño MVP-2: Combate simcade](docs/superpowers/specs/2026-12-18-mvp2-combate-simcade-design.md)
 - [Guías de arte](docs/art/README.md)
 - [ADR-001: Terreno y destrucción](docs/decisions/0001-terrain-and-destruction.md)

@@ -3,9 +3,10 @@
 - **Estado:** aprobado
 - **Fecha:** 2026-12-10
 - **Aprobado:** 2026-12-11
-- **Actualizado:** 2026-12-18 (MVP-2 aprobado)
+- **Actualizado:** 2026-12-19 (diseño del corte B de MVP-1 aprobado)
 - **Capability map:** [`capability-map.md`](capability-map.md)
 - **Intent:** [`../docs/intent/zombar.md`](../docs/intent/zombar.md)
+- **Diseño MVP-1 corte B:** [`../docs/superpowers/specs/2026-12-18-mvp1-corte-b-interaccion-design.md`](../docs/superpowers/specs/2026-12-18-mvp1-corte-b-interaccion-design.md)
 - **Diseño MVP-2:** [`../docs/superpowers/specs/2026-12-18-mvp2-combate-simcade-design.md`](../docs/superpowers/specs/2026-12-18-mvp2-combate-simcade-design.md)
 - **ADR de terreno/destrucción:** [`../docs/decisions/0001-terrain-and-destruction.md`](../docs/decisions/0001-terrain-and-destruction.md)
 - **ADR de navegación/traversal:** [`../docs/decisions/0002-navigation-and-traversal.md`](../docs/decisions/0002-navigation-and-traversal.md)

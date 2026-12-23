@@ -1,9 +1,10 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" uid="uid://cwgit37udg8wi" path="res://game/player/player_controller.gd" id="1"]
 [ext_resource type="PackedScene" path="res://game/player/player_camera_rig.tscn" id="2"]
 [ext_resource type="Script" path="res://game/survival/survival_stats.gd" id="3"]
 [ext_resource type="Script" path="res://game/combat/player_combat.gd" id="4"]
+[ext_resource type="Script" path="res://game/interaction/interaction_sensor.gd" id="5"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
 radius = 0.35
@@ -45,6 +46,9 @@ script = ExtResource("3")
 
 [node name="PlayerCombat" type="Node" parent="."]
 script = ExtResource("4")
+
+[node name="InteractionSensor" type="Node3D" parent="."]
+script = ExtResource("5")
 
 [node name="CameraRig" parent="." instance=ExtResource("2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)

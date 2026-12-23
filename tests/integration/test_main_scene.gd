@@ -47,3 +47,17 @@ func test_every_spawn_marker_has_a_path_to_the_player() -> void:
 		var path := navigation.find_path(marker.global_position, player.global_position)
 		assert_gt(path.size(), 0)
 		assert_true(navigation.is_reachable(marker.global_position, player.global_position))
+
+
+func test_main_wires_interaction_prompt_to_hud() -> void:
+	var main := _spawn_main()
+	var navigation := main.get_node("NavigationService") as NavigationService
+	await wait_for_signal(navigation.navigation_ready, 30.0)
+	var sensor := main.get_node("Player/InteractionSensor") as InteractionSensor
+	var label := main.get_node("HUD/Root/PromptLabel") as Label
+	assert_false(label.visible)
+	sensor.prompt_changed.emit("Open door")
+	assert_true(label.visible)
+	assert_eq(label.text, "[E] Open door")
+	sensor.prompt_changed.emit("")
+	assert_false(label.visible)

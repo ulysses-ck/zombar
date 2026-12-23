@@ -11,6 +11,7 @@ extends CharacterBody3D
 @onready var camera_rig: PlayerCameraRig = $CameraRig
 @onready var body_mesh: MeshInstance3D = $BodyMesh
 @onready var stats: SurvivalStats = $SurvivalStats
+@onready var interaction: InteractionSensor = $InteractionSensor
 
 
 func _ready() -> void:
@@ -34,6 +35,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 		else:
 			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	if event.is_action_pressed("interact") and interaction.target != null:
+		interaction.target.interact(self)
 
 
 func _physics_process(delta: float) -> void:

@@ -310,3 +310,12 @@ debug_rebake={
 [navigation]
 
 3d/default_cell_size=0.2
+
+[layer_names]
+
+3d_physics/layer_1="player"
+3d_physics/layer_2="world"
+3d_physics/layer_3="zombies"
+3d_physics/layer_4="nav_blocker"
+3d_physics/layer_5="interactable"
+3d_physics/layer_6="vision_blocker"

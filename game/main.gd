@@ -18,6 +18,8 @@ func _ready() -> void:
 	session.ended.connect(_on_session_ended)
 	lighting.setup(clock, sun, world_environment.environment)
 	hud.bind(clock, stats, combat)
+	var sensor := player.get_node("InteractionSensor") as InteractionSensor
+	hud.bind_interaction(sensor)
 	await navigation.wait_until_ready()
 	horde.setup(clock)
 

@@ -14,6 +14,7 @@ var _hint_hidden := false
 @onready var stamina_label: Label = $Root/HealthGroup/StaminaLabel
 @onready var clock_label: Label = $Root/ClockLabel
 @onready var controls_hint: Label = $Root/ControlsHint
+@onready var prompt_label: Label = $Root/PromptLabel
 @onready var damage_overlay: ColorRect = $Root/DamageOverlay
 @onready var end_panel: Control = $Root/EndPanel
 @onready var end_title: Label = $Root/EndPanel/Center/EndTitle
@@ -25,13 +26,14 @@ func _ready() -> void:
 	health_label.text = tr("Health")
 	stamina_label.text = tr("Stamina")
 	controls_hint.text = tr(
-		"WASD move · Shift sprint · Left click attack · Right click shove · C camera"
+		"WASD move · Shift sprint · Left click attack · Right click shove · C camera · E interact"
 	)
 	restart_button.text = tr("Restart (R)")
 	quit_button.text = tr("Quit")
 	restart_button.pressed.connect(_on_restart_pressed)
 	quit_button.pressed.connect(_on_quit_pressed)
 	end_panel.visible = false
+	prompt_label.visible = false
 	get_tree().create_timer(hint_duration, true).timeout.connect(_hide_hint)
 
 
@@ -43,6 +45,10 @@ func bind(clock: GameClock, stats: SurvivalStats, combat: PlayerCombat) -> void:
 	combat.stamina_rejected.connect(_on_stamina_rejected)
 	_on_health_changed(stats.health, stats.max_health)
 	_on_stamina_changed(stats.stamina, stats.max_stamina)
+
+
+func bind_interaction(sensor: InteractionSensor) -> void:
+	sensor.prompt_changed.connect(_on_prompt_changed)
 
 
 func _process(_delta: float) -> void:
@@ -88,6 +94,15 @@ func _on_stamina_rejected() -> void:
 	_stamina_tween.tween_property(stamina_bar, "modulate", Color.WHITE, 0.3)
 
 
+func _on_prompt_changed(prompt: String) -> void:
+	if prompt.is_empty():
+		prompt_label.visible = false
+		prompt_label.text = ""
+	else:
+		prompt_label.text = "[E] %s" % prompt
+		prompt_label.visible = true
+
+
 func _hide_hint() -> void:
 	_hint_hidden = true
 	controls_hint.visible = false
@@ -98,7 +113,8 @@ func show_end(result: GameSession.Result) -> void:
 		end_title.text = tr("You died.")
 	else:
 		end_title.text = tr("You survived the night.")
-	end_panel.visible = true
+		end_panel.visible = true
+	prompt_label.visible = false
 	restart_button.grab_focus()
 
 

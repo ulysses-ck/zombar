@@ -1,6 +1,7 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://game/zombies/zombie.gd" id="1"]
+[ext_resource type="Script" path="res://game/zombies/zombie_perception.gd" id="2"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
 radius = 0.35
@@ -40,3 +41,6 @@ max_neighbors = 8
 time_horizon_agents = 0.5
 path_desired_distance = 0.6
 target_desired_distance = 1.0
+
+[node name="ZombiePerception" type="Node" parent="."]
+script = ExtResource("2")

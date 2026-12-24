@@ -54,6 +54,8 @@ func _physics_process(delta: float) -> void:
 
 
 func try_attack() -> bool:
+	if _is_player_traversing():
+		return false
 	if _cooldown_left > 0.0:
 		return false
 	if not _stats.spend_stamina(attack_stamina_cost):
@@ -66,6 +68,8 @@ func try_attack() -> bool:
 
 
 func try_shove() -> bool:
+	if _is_player_traversing():
+		return false
 	if _cooldown_left > 0.0:
 		return false
 	if not _stats.spend_stamina(shove_stamina_cost):
@@ -75,6 +79,11 @@ func try_shove() -> bool:
 	_play_swing()
 	_schedule_hit(shove_hit_delay, true)
 	return true
+
+
+func _is_player_traversing() -> bool:
+	var player := get_parent() as PlayerController
+	return player != null and player.is_traversing()
 
 
 func _schedule_hit(delay: float, is_shove: bool) -> void:

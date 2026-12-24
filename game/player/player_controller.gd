@@ -1,12 +1,20 @@
 class_name PlayerController
 extends CharacterBody3D
 
+signal traversal_finished
+
+const ROPE_APPROACH_DURATION := 0.2
+const BASE_COLLISION_MASK := 6
+
 @export var walk_speed: float = 4.0
 @export var run_speed: float = 7.0
 @export var jump_velocity: float = 4.5
 @export var gravity: float = 9.8
 @export var step_height: float = 0.25
 @export var step_forward: float = 0.4
+
+var _traversing := false
+var _traverse_tween: Tween
 
 @onready var camera_rig: PlayerCameraRig = $CameraRig
 @onready var body_mesh: MeshInstance3D = $BodyMesh
@@ -35,11 +43,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 		else:
 			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
-	if event.is_action_pressed("interact") and interaction.target != null:
+	if event.is_action_pressed("interact") and not _traversing and interaction.target != null:
 		interaction.target.interact(self)
 
 
 func _physics_process(delta: float) -> void:
+	if _traversing:
+		return
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := PlayerMotion.direction_from_input(input, camera_rig.get_yaw())
 	var wants_sprint := (
@@ -62,3 +72,33 @@ func _physics_process(delta: float) -> void:
 
 func _on_camera_mode_changed(mode: PlayerCameraRig.Mode) -> void:
 	body_mesh.visible = mode == PlayerCameraRig.Mode.THIRD_PERSON
+
+
+func is_traversing() -> bool:
+	return _traversing
+
+
+func start_rope_descent(top: Vector3, bottom: Vector3, duration: float) -> void:
+	if _traversing:
+		return
+	_traversing = true
+	interaction.enabled = false
+	velocity = Vector3.ZERO
+	collision_mask = 0
+	if _traverse_tween != null and _traverse_tween.is_valid():
+		_traverse_tween.kill()
+	_traverse_tween = create_tween()
+	_traverse_tween.tween_property(self, "global_position", top, ROPE_APPROACH_DURATION)
+	_traverse_tween.tween_property(
+		self, "global_position", bottom, maxf(duration - ROPE_APPROACH_DURATION, 0.01)
+	)
+	_traverse_tween.tween_callback(_finish_rope_descent)
+
+
+func _finish_rope_descent() -> void:
+	_traverse_tween = null
+	_traversing = false
+	collision_mask = BASE_COLLISION_MASK
+	interaction.enabled = true
+	velocity = Vector3.ZERO
+	traversal_finished.emit()

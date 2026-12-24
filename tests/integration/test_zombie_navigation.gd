@@ -67,6 +67,7 @@ func _spawn_target(position: Vector3) -> Node3D:
 func _spawn_zombie(position: Vector3) -> Zombie:
 	var zombie: Zombie = ZombieScene.instantiate()
 	zombie.position = position
+	(zombie.get_node("ZombiePerception") as ZombiePerception).enabled = false
 	_root.add_child(zombie)
 	return zombie
 

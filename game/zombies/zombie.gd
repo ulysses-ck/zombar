@@ -1,7 +1,7 @@
 class_name Zombie
 extends CharacterBody3D
 
-enum State { CHASE, WINDUP, RECOVER, STAGGER, FALL, TRAPPED, TRAVERSE, DEAD }
+enum State { CHASE, WINDUP, RECOVER, STAGGER, FALL, TRAPPED, TRAVERSE, DEAD, SEARCH, SIEGE }
 
 @export var max_health: float = 100.0
 @export var speed: float = 4.2
@@ -23,12 +23,17 @@ enum State { CHASE, WINDUP, RECOVER, STAGGER, FALL, TRAPPED, TRAVERSE, DEAD }
 @export var traverse_duration: float = 0.4
 @export var path_update_interval: float = 0.5
 @export var path_update_jitter: float = 0.2
+@export var turn_speed: float = 8.0
+@export var siege_radius: float = 6.0
+@export var siege_wait_min: float = 3.0
+@export var siege_wait_max: float = 5.0
 
-var state: State = State.CHASE
+var state: State = State.SIEGE
 var health: float = 100.0
 var _state_time: float = 0.0
 var _target: Node3D
 var _target_stats: SurvivalStats
+var _perception: ZombiePerception
 var _mesh: MeshInstance3D
 var _material: StandardMaterial3D
 var _base_color: Color
@@ -46,11 +51,20 @@ var _airborne_peak_y := 0.0
 var _shape: CollisionShape3D
 var _traverse_tween: Tween
 var _traverse_exit := Vector3.ZERO
+var _siege_anchor := Vector3.ZERO
+var _has_siege_anchor := false
+var _siege_target := Vector3.ZERO
+var _siege_has_target := false
+var _siege_wait_timer := 0.0
+var _search_turning := false
+var _traverse_origin_state: State = State.CHASE
+var _first_tick_done := false
 
 
 func _ready() -> void:
 	health = max_health
 	_move_speed = speed * (1.0 + randf_range(-speed_variance, speed_variance))
+	_perception = get_node_or_null("ZombiePerception") as ZombiePerception
 	_mesh = $BodyMesh
 	_material = _mesh.material_override.duplicate() as StandardMaterial3D
 	_mesh.material_override = _material
@@ -78,6 +92,13 @@ func _physics_process(delta: float) -> void:
 		return
 	if state == State.TRAVERSE:
 		return
+	if not _has_siege_anchor:
+		_siege_anchor = global_position
+		_has_siege_anchor = true
+	if not _first_tick_done:
+		_first_tick_done = true
+		if _perception != null and _perception.enabled:
+			_perception.check_now()
 	_tick_state(delta)
 	velocity.y = PlayerMotion.apply_gravity(velocity.y, gravity, delta)
 	if _use_agent_velocity:
@@ -87,9 +108,27 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if state == State.TRAPPED and is_on_floor() and is_on_wall():
 		StepClimber.try_step_up(self, motion, step_height + 0.05, step_forward)
-	elif state == State.CHASE and _use_agent_velocity and is_on_floor() and is_on_wall():
+	elif (
+		state in [State.CHASE, State.SEARCH, State.SIEGE]
+		and _use_agent_velocity
+		and is_on_floor()
+		and is_on_wall()
+	):
 		StepClimber.try_step_up(self, motion, step_height, step_forward)
+	_update_facing(delta)
 	_update_fall()
+
+
+func set_siege_anchor(point: Vector3) -> void:
+	_siege_anchor = point
+	_has_siege_anchor = true
+	_siege_has_target = false
+	_siege_wait_timer = 0.0
+	_path_update_timer = 0.0
+
+
+func get_siege_anchor() -> Vector3:
+	return _siege_anchor
 
 
 func _tick_state(delta: float) -> void:
@@ -106,15 +145,43 @@ func _tick_state(delta: float) -> void:
 			_stop_agent()
 		State.TRAPPED:
 			_trapped(delta)
+		State.SEARCH:
+			_tick_search(delta)
+		State.SIEGE:
+			_tick_siege(delta)
+
+
+func _is_player_visible() -> bool:
+	if _perception == null or not _perception.enabled:
+		return true
+	return _perception.can_see
+
+
+func _is_player_visible_now() -> bool:
+	if _perception == null or not _perception.enabled:
+		return true
+	return _perception.check_now()
 
 
 func _chase(delta: float) -> void:
 	if _target == null:
 		_stop_agent()
 		return
-	if _is_target_in_reach():
-		_enter_windup()
+	if _is_player_visible():
+		if _is_target_in_reach():
+			_enter_windup()
+			return
+		_navigate_toward(_target.global_position, delta)
 		return
+	if _perception != null and _perception.has_seen and _perception.memory_left > 0.0:
+		_navigate_toward(_perception.last_seen_position, delta)
+	elif _perception != null and _perception.has_seen:
+		_enter_search()
+	else:
+		_enter_siege()
+
+
+func _navigate_toward(destination: Vector3, delta: float) -> void:
 	_path_update_timer -= delta
 	var path := _agent.get_current_navigation_path()
 	var next := _agent.get_next_path_position()
@@ -126,7 +193,7 @@ func _chase(delta: float) -> void:
 			velocity.z = 0.0
 		else:
 			_use_agent_velocity = false
-			var direction := _steering_direction()
+			var direction := _steering_direction_to(destination)
 			velocity.x = direction.x * _move_speed
 			velocity.z = direction.z * _move_speed
 	else:
@@ -146,7 +213,7 @@ func _chase(delta: float) -> void:
 				desired = Vector3.ZERO
 		_agent.velocity = desired
 	if _path_update_timer <= 0.0:
-		_agent.target_position = _target.global_position
+		_agent.target_position = destination
 		var jitter := path_update_jitter
 		_path_update_timer = randf_range(
 			path_update_interval - jitter, path_update_interval + jitter
@@ -157,7 +224,109 @@ func _enter_chase() -> void:
 	state = State.CHASE
 	_agent.target_desired_distance = 1.0
 	_path_update_timer = 0.0
+	_search_turning = false
 	_stop_agent()
+
+
+func _enter_search() -> void:
+	if _perception == null or not _perception.has_seen:
+		_enter_siege()
+		return
+	state = State.SEARCH
+	_state_time = _perception.search_duration
+	_search_turning = false
+	_path_update_timer = 0.0
+	_has_path = false
+	_stop_agent()
+	_agent.target_desired_distance = 0.6
+
+
+func _tick_search(delta: float) -> void:
+	if _is_player_visible():
+		_enter_chase()
+		return
+	_state_time -= delta
+	if _state_time <= 0.0:
+		_enter_siege()
+		return
+	if _perception == null:
+		_enter_siege()
+		return
+	var offset := _perception.last_seen_position - global_position
+	var flat := Vector3(offset.x, 0.0, offset.z)
+	if flat.length() <= 0.6:
+		_search_turning = true
+		_stop_agent()
+	else:
+		_search_turning = false
+		_navigate_toward(_perception.last_seen_position, delta)
+
+
+func _enter_siege() -> void:
+	state = State.SIEGE
+	_search_turning = false
+	_path_update_timer = 0.0
+	_has_path = false
+	_siege_has_target = false
+	_siege_wait_timer = 0.0
+	_stop_agent()
+	_agent.target_desired_distance = 0.6
+
+
+func _tick_siege(delta: float) -> void:
+	if _is_player_visible():
+		_enter_chase()
+		return
+	if not _siege_has_target:
+		_siege_wait_timer = 0.0
+	_siege_wait_timer -= delta
+	if _siege_wait_timer <= 0.0:
+		_choose_siege_target()
+		_siege_wait_timer = randf_range(siege_wait_min, siege_wait_max)
+	if _siege_has_target:
+		var offset := _siege_target - global_position
+		var flat := Vector3(offset.x, 0.0, offset.z)
+		if flat.length() <= 0.6:
+			_stop_agent()
+		else:
+			_navigate_toward(_siege_target, delta)
+
+
+func _choose_siege_target() -> void:
+	var map := _agent.get_navigation_map()
+	if map.is_valid():
+		for attempt in 8:
+			var angle := randf() * TAU
+			var radius := randf_range(0.5, siege_radius)
+			var candidate := _siege_anchor + Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+			var snapped := NavigationServer3D.map_get_closest_point(map, candidate)
+			if Vector2(snapped.x - candidate.x, snapped.z - candidate.z).length() > 0.75:
+				continue
+			if NavigationServer3D.map_get_path(map, global_position, snapped, true, 1).is_empty():
+				continue
+			_siege_target = snapped
+			_siege_has_target = true
+			_path_update_timer = 0.0
+			return
+	_siege_target = _siege_anchor
+	_siege_has_target = true
+	_path_update_timer = 0.0
+
+
+func _enter_state_from_perception() -> void:
+	if _perception == null or not _perception.enabled:
+		_enter_chase()
+		return
+	if _perception.can_see:
+		_enter_chase()
+		return
+	if _perception.has_seen and _perception.memory_left > 0.0:
+		_enter_chase()
+		return
+	if _perception.has_seen:
+		_enter_search()
+		return
+	_enter_siege()
 
 
 func _stop_agent() -> void:
@@ -181,9 +350,9 @@ func _is_target_in_reach() -> bool:
 	return Vector2(offset.x, offset.z).length() <= attack_range
 
 
-func _steering_direction() -> Vector3:
-	var to_target := _target.global_position - global_position
-	var direction := Vector3(to_target.x, 0.0, to_target.z).normalized()
+func _steering_direction_to(destination: Vector3) -> Vector3:
+	var to_destination := destination - global_position
+	var direction := Vector3(to_destination.x, 0.0, to_destination.z).normalized()
 	direction += _separation_vector() * separation_weight
 	if direction.length_squared() < 0.0001:
 		return Vector3.ZERO
@@ -219,7 +388,7 @@ func _tick_windup(delta: float) -> void:
 	_state_time -= delta
 	if _state_time > 0.0:
 		return
-	if _is_target_in_reach() and _target_stats != null:
+	if _is_player_visible_now() and _is_target_in_reach() and _target_stats != null:
 		_target_stats.damage(attack_damage)
 	_set_warning(false)
 	state = State.RECOVER
@@ -231,7 +400,7 @@ func _tick_recover(delta: float) -> void:
 	velocity.z = 0.0
 	_state_time -= delta
 	if _state_time <= 0.0:
-		_enter_chase()
+		_enter_state_from_perception()
 
 
 func _tick_stagger(delta: float) -> void:
@@ -239,7 +408,7 @@ func _tick_stagger(delta: float) -> void:
 	velocity.z = move_toward(velocity.z, 0.0, knockback_deceleration * delta)
 	_state_time -= delta
 	if _state_time <= 0.0:
-		state = State.CHASE
+		_enter_state_from_perception()
 
 
 func take_damage(amount: float, knockback_velocity: Vector3, stagger_duration: float) -> void:
@@ -296,7 +465,7 @@ func _on_well_body_exited(body: Node3D) -> void:
 	if body == self:
 		_inside_well = false
 		if state == State.TRAPPED:
-			_enter_chase()
+			_enter_state_from_perception()
 
 
 func _enter_trapped() -> void:
@@ -311,14 +480,14 @@ func _enter_trapped() -> void:
 func _trapped(delta: float) -> void:
 	_use_agent_velocity = true
 	if _exit_point == null:
-		_enter_chase()
+		_enter_state_from_perception()
 		return
 	var exit_offset := Vector2(
 		global_position.x - _exit_point.global_position.x,
 		global_position.z - _exit_point.global_position.z
 	)
 	if exit_offset.length() < 0.5:
-		_enter_chase()
+		_enter_state_from_perception()
 		return
 	_path_update_timer -= delta
 	var path := _agent.get_current_navigation_path()
@@ -340,7 +509,7 @@ func _update_fall() -> void:
 			if _inside_well:
 				_enter_trapped()
 			else:
-				_enter_chase()
+				_enter_state_from_perception()
 			_airborne_peak_y = global_position.y
 		return
 	if is_on_floor():
@@ -356,8 +525,9 @@ func _update_fall() -> void:
 
 
 func _on_link_reached(details: Dictionary) -> void:
-	if state != State.CHASE:
+	if state not in [State.CHASE, State.SEARCH, State.SIEGE]:
 		return
+	_traverse_origin_state = state
 	var entry: Vector3 = details.get("link_entry_position", global_position)
 	var exit: Vector3 = details.get("link_exit_position", global_position)
 	state = State.TRAVERSE
@@ -379,7 +549,24 @@ func _finish_traverse() -> void:
 	_traverse_tween = null
 	global_position = _traverse_exit
 	_shape.set_deferred("disabled", false)
-	_enter_chase()
+	if _perception == null or not _perception.enabled:
+		_enter_chase()
+		return
+	if _perception.can_see:
+		_enter_chase()
+		return
+	match _traverse_origin_state:
+		State.SEARCH:
+			_enter_search()
+		State.SIEGE:
+			_enter_siege()
+		_:
+			if _perception.has_seen and _perception.memory_left > 0.0:
+				_enter_chase()
+			elif _perception.has_seen:
+				_enter_search()
+			else:
+				_enter_siege()
 
 
 func _cancel_traverse() -> void:
@@ -390,3 +577,29 @@ func _cancel_traverse() -> void:
 		global_position = _traverse_exit
 		_shape.set_deferred("disabled", false)
 		_enter_chase()
+
+
+func _update_facing(delta: float) -> void:
+	if state == State.DEAD or state == State.TRAVERSE:
+		return
+	if state == State.SEARCH and _search_turning:
+		rotation.y = wrapf(rotation.y + turn_speed * delta, -PI, PI)
+		return
+	var motion := _safe_velocity if _use_agent_velocity else velocity
+	var flat := Vector3(motion.x, 0.0, motion.z)
+	if flat.length_squared() > 0.04:
+		_face_direction(flat, delta)
+		return
+	if (
+		_target != null
+		and (state == State.WINDUP or (state == State.CHASE and _is_player_visible()))
+	):
+		_face_direction(_target.global_position - global_position, delta)
+
+
+func _face_direction(direction: Vector3, delta: float) -> void:
+	var flat := Vector3(direction.x, 0.0, direction.z)
+	if flat.length_squared() < 0.0001:
+		return
+	var target_yaw := atan2(-flat.x, -flat.z)
+	rotation.y = rotate_toward(rotation.y, target_yaw, turn_speed * delta)

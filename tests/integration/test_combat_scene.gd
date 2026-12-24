@@ -28,6 +28,7 @@ func _spawn_still_zombie(position: Vector3) -> Zombie:
 	var zombie: Zombie = ZombieScene.instantiate()
 	zombie.position = position
 	zombie.speed = 0.0
+	(zombie.get_node("ZombiePerception") as ZombiePerception).enabled = false
 	add_child_autofree(zombie)
 	return zombie
 

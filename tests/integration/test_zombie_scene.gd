@@ -28,6 +28,7 @@ func _spawn_zombie(position: Vector3, speed: float = 4.2) -> Zombie:
 	var zombie: Zombie = ZombieScene.instantiate()
 	zombie.position = position
 	zombie.speed = speed
+	(zombie.get_node("ZombiePerception") as ZombiePerception).enabled = false
 	add_child_autofree(zombie)
 	return zombie
 
@@ -70,3 +71,19 @@ func test_death_removes_from_group_and_disables_collision() -> void:
 	assert_true(zombie.get_node("CollisionShape3D").disabled)
 	await wait_seconds(1.0)
 	assert_false(is_instance_valid(zombie))
+
+
+func test_zombie_turns_toward_player_with_gaze_mesh() -> void:
+	_add_floor()
+	var player := _spawn_player(Vector3.ZERO)
+	var zombie := _spawn_zombie(Vector3(0.0, 0.05, 5.0))
+	zombie.rotation.y = PI
+	await wait_seconds(0.6)
+	var gaze := zombie.get_node_or_null("Gaze") as MeshInstance3D
+	assert_not_null(gaze)
+	if gaze != null:
+		assert_lt(gaze.position.z, -0.2)
+		assert_eq(gaze.get_child_count(), 0)
+	var forward := -zombie.global_transform.basis.z
+	assert_gt(forward.dot(Vector3(0.0, 0.0, -1.0)), 0.95)
+	assert_gt(zombie.global_position.distance_to(player.global_position), 0.7)

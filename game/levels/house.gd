@@ -2,6 +2,7 @@ class_name House
 extends Node3D
 
 const WALL_LAYER := 2
+const NAV_BLOCKER_LAYER := 8
 const GROUND_GROUP := &"nav_ground"
 const UPPER_GROUP := &"nav_upper"
 const PATIO_GROUP := &"nav_patio"
@@ -51,7 +52,7 @@ func _nav_mesh(source_group: StringName, aabb: AABB) -> NavigationMesh:
 	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	mesh.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_GROUPS_WITH_CHILDREN
 	mesh.geometry_source_group_name = source_group
-	mesh.geometry_collision_mask = WALL_LAYER
+	mesh.geometry_collision_mask = WALL_LAYER | NAV_BLOCKER_LAYER
 	mesh.cell_size = NAV_CELL_SIZE
 	mesh.cell_height = NAV_CELL_HEIGHT
 	mesh.agent_radius = NAV_AGENT_RADIUS
@@ -74,7 +75,10 @@ func _build_house() -> void:
 	_box(Vector3(-7.0, 3.0, -7.85), Vector3(14.0, 6.0, 0.3), both)
 	_box(Vector3(-13.85, 3.0, -3.0), Vector3(0.3, 6.0, 10.0), both)
 	_box(Vector3(-0.15, 0.45, -3.0), Vector3(0.3, 0.9, 10.0), both)
-	_box(Vector3(-0.15, 4.05, -3.0), Vector3(0.3, 3.9, 10.0), both)
+	_box(Vector3(-0.15, 3.0, -3.0), Vector3(0.3, 1.8, 10.0), both)
+	_box(Vector3(-0.15, 5.55, -3.0), Vector3(0.3, 0.9, 10.0), both)
+	_box(Vector3(-0.15, 4.5, -5.0), Vector3(0.3, 1.2, 6.0), both)
+	_box(Vector3(-0.15, 4.5, 0.6), Vector3(0.3, 1.2, 2.8), both)
 	_box(Vector3(-0.15, 1.5, 0.6), Vector3(0.3, 1.2, 2.8), both)
 	_box(Vector3(-0.15, 1.5, -5.0), Vector3(0.3, 1.2, 6.0), both)
 	_box(Vector3(-5.0, 1.5, -5.0), Vector3(0.3, 3.0, 6.0), both)

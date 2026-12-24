@@ -200,6 +200,9 @@ func _spawn_house_world() -> void:
 	_service = ServiceScript.new()
 	_root.add_child(_service)
 	await wait_for_signal(_service.navigation_ready, 25.0)
+	var window := house.get_node("Thresholds/WindowLower") as HouseWindow
+	window.interact(null)
+	await wait_physics_frames(3)
 
 
 func test_zombie_crosses_the_window_link_into_the_house() -> void:

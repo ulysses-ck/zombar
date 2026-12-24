@@ -42,7 +42,7 @@ func test_house_builds_graybox_geometry_regions_and_marks() -> void:
 	assert_not_null(_house.get_node_or_null("GroundRegion"))
 	assert_not_null(_house.get_node_or_null("UpperRegion"))
 	assert_not_null(_house.get_node_or_null("PatioRegion"))
-	assert_not_null(_house.get_node_or_null("WindowPatioLink"))
+	assert_not_null(_house.get_node_or_null("Links/WindowPatioLink"))
 	var well := _house.get_node_or_null("WellVolume") as Area3D
 	assert_not_null(well)
 	if well == null:
@@ -59,7 +59,7 @@ func test_house_builds_graybox_geometry_regions_and_marks() -> void:
 			assert_eq((child as StaticBody3D).collision_layer, 2)
 		elif child is MeshInstance3D:
 			meshes += 1
-	assert_eq(statics, 36)
+	assert_eq(statics, 39)
 	assert_eq(meshes, 10)
 	var piece := geometry.get_node_or_null("RebakePiece") as StaticBody3D
 	assert_not_null(piece)
@@ -89,20 +89,23 @@ func test_window_link_shortens_the_route_from_the_patio() -> void:
 	await _spawn_world()
 	var from := Vector3(3.0, 0.1, -1.4)
 	var to := Vector3(-2.0, 0.1, -1.4)
-	var linked := _service.find_path(from, to)
-	assert_gt(linked.size(), 3)
-	assert_almost_eq(_path_length(linked), 6.3, 0.8)
-	assert_true(_service.is_reachable(from, to))
-	_service.set_link_enabled(&"window_patio", false)
-	await wait_physics_frames(3)
 	var blocked := _service.find_path(from, to)
 	assert_gt(blocked.size(), 1)
-	assert_almost_eq(_path_length(blocked), 4.1, 0.8)
+	assert_almost_eq(_path_length(blocked), 4.05, 0.5)
 	assert_false(_service.is_reachable(from, to))
 	assert_gt(_flat_distance(blocked[blocked.size() - 1], to), 1.5)
-	_service.set_link_enabled(&"window_patio", true)
+	var window := _house.get_node("Thresholds/WindowLower") as HouseWindow
+	window.interact(null)
 	await wait_physics_frames(3)
+	assert_true((_house.get_node("Links/WindowPatioLink") as NavigationLink3D).enabled)
+	var opened := _service.find_path(from, to)
+	assert_gt(opened.size(), 3)
+	assert_almost_eq(_path_length(opened), 6.35, 0.6)
 	assert_true(_service.is_reachable(from, to))
+	window.interact(null)
+	await wait_physics_frames(3)
+	assert_false(_service.is_reachable(from, to))
+	assert_almost_eq(_path_length(_service.find_path(from, to)), 4.05, 0.5)
 
 
 func test_toggle_rebake_piece_reroutes_the_patio() -> void:

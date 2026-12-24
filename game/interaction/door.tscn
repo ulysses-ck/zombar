@@ -1,0 +1,63 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://game/interaction/door.gd" id="1"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_leaf"]
+size = Vector3(1.2, 2.2, 0.1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_leaf"]
+size = Vector3(1.2, 2.2, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_leaf"]
+albedo_color = Color(0.45, 0.3, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_handle"]
+size = Vector3(0.18, 0.06, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_handle"]
+albedo_color = Color(0.12, 0.1, 0.08, 1)
+roughness = 0.7
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_interaction"]
+size = Vector3(0.32, 0.32, 0.28)
+
+[node name="Door" type="Area3D"]
+collision_layer = 16
+collision_mask = 0
+monitoring = false
+monitorable = true
+script = ExtResource("1")
+
+[node name="Pivot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0, 0)
+
+[node name="Leaf" type="AnimatableBody3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 1.1, 0)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Pivot/Leaf"]
+shape = SubResource("BoxShape3D_leaf")
+
+[node name="Mesh" type="MeshInstance3D" parent="Pivot/Leaf"]
+mesh = SubResource("BoxMesh_leaf")
+material_override = SubResource("StandardMaterial3D_leaf")
+
+[node name="HandleFront" type="MeshInstance3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, 1.1, 0.1)
+mesh = SubResource("BoxMesh_handle")
+material_override = SubResource("StandardMaterial3D_handle")
+
+[node name="HandleBack" type="MeshInstance3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, 1.1, -0.1)
+mesh = SubResource("BoxMesh_handle")
+material_override = SubResource("StandardMaterial3D_handle")
+
+[node name="InteractionFront" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 1.1, 0.19)
+shape = SubResource("BoxShape3D_interaction")
+
+[node name="InteractionBack" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 1.1, -0.19)
+shape = SubResource("BoxShape3D_interaction")

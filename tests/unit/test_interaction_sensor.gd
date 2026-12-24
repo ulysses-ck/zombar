@@ -1,6 +1,8 @@
 extends GutTest
 
 const PlayerScene := preload("res://game/player/player.tscn")
+const DoorScene := preload("res://game/interaction/door.tscn")
+const WindowScene := preload("res://game/interaction/window.tscn")
 
 
 class TestInteractable:
@@ -76,6 +78,13 @@ func _interact_key() -> InputEventKey:
 	event.physical_keycode = KEY_E
 	event.pressed = true
 	return event
+
+
+func _aim_at(face_position: Vector3, outward: Vector3) -> void:
+	var out := outward.normalized()
+	_player.global_position = face_position + out - Vector3(0, InteractionSensor.CHEST_HEIGHT, 0)
+	_camera.global_position = face_position + out * 0.8
+	_camera.look_at(face_position, Vector3.UP)
 
 
 func test_acquires_target_in_range_and_emits_signals() -> void:
@@ -161,3 +170,82 @@ func test_interact_action_calls_target_interact() -> void:
 	player._unhandled_input(_interact_key())
 	assert_eq(target.interact_count, 1)
 	assert_eq(target.last_player, player)
+
+
+func test_door_is_interactable_from_both_faces() -> void:
+	var door: Door = DoorScene.instantiate()
+	door.swing_duration = 0.01
+	_root.add_child(door)
+	var pivot := door.get_node("Pivot") as Node3D
+	var front := door.get_node("InteractionFront") as CollisionShape3D
+	var back := door.get_node("InteractionBack") as CollisionShape3D
+	_aim_at(front.global_position, pivot.global_transform.basis.z)
+	await wait_physics_frames(2)
+	assert_eq(_sensor.target, door)
+	_aim_at(back.global_position, -pivot.global_transform.basis.z)
+	await wait_physics_frames(2)
+	assert_eq(_sensor.target, door)
+
+
+func test_window_is_interactable_from_both_faces() -> void:
+	var window: HouseWindow = WindowScene.instantiate()
+	_root.add_child(window)
+	var pivot := window.get_node("Pivot") as Node3D
+	var front := window.get_node("InteractionFront") as CollisionShape3D
+	var back := window.get_node("InteractionBack") as CollisionShape3D
+	_aim_at(front.global_position, pivot.global_transform.basis.z)
+	await wait_physics_frames(2)
+	assert_eq(_sensor.target, window)
+	_aim_at(back.global_position, -pivot.global_transform.basis.z)
+	await wait_physics_frames(2)
+	assert_eq(_sensor.target, window)
+
+
+func test_door_prompt_changes_after_toggling() -> void:
+	var door: Door = DoorScene.instantiate()
+	door.swing_duration = 0.05
+	_root.add_child(door)
+	var pivot := door.get_node("Pivot") as Node3D
+	var front := door.get_node("InteractionFront") as CollisionShape3D
+	_aim_at(front.global_position, pivot.global_transform.basis.z)
+	await wait_physics_frames(2)
+	assert_eq(_sensor.prompt, "Open door")
+	door.interact(null)
+	await wait_seconds(0.05)
+	await wait_physics_frames(2)
+	_aim_at(front.global_position, pivot.global_transform.basis.z)
+	await wait_physics_frames(2)
+	assert_eq(_sensor.target, door)
+	assert_eq(_sensor.prompt, "Close door")
+	door.interact(null)
+	await wait_seconds(0.12)
+	await wait_physics_frames(2)
+	_aim_at(front.global_position, pivot.global_transform.basis.z)
+	await wait_physics_frames(2)
+	assert_eq(_sensor.target, door)
+	assert_eq(_sensor.prompt, "Open door")
+
+
+func test_window_prompt_changes_after_toggling() -> void:
+	var window: HouseWindow = WindowScene.instantiate()
+	window.swing_duration = 0.05
+	_root.add_child(window)
+	var pivot := window.get_node("Pivot") as Node3D
+	var front := window.get_node("InteractionFront") as CollisionShape3D
+	_aim_at(front.global_position, pivot.global_transform.basis.z)
+	await wait_physics_frames(2)
+	assert_eq(_sensor.prompt, "Open window")
+	window.interact(null)
+	await wait_seconds(0.05)
+	await wait_physics_frames(2)
+	_aim_at(front.global_position, pivot.global_transform.basis.z)
+	await wait_physics_frames(2)
+	assert_eq(_sensor.target, window)
+	assert_eq(_sensor.prompt, "Close window")
+	window.interact(null)
+	await wait_seconds(0.12)
+	await wait_physics_frames(2)
+	_aim_at(front.global_position, pivot.global_transform.basis.z)
+	await wait_physics_frames(2)
+	assert_eq(_sensor.target, window)
+	assert_eq(_sensor.prompt, "Open window")

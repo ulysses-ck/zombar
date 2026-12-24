@@ -83,6 +83,20 @@ func set_link_cost(link_id: StringName, cost: float) -> void:
 		link.enter_cost = 0.0
 
 
+func is_link_enabled_at(entry: Vector3, exit: Vector3, tolerance: float = 0.75) -> bool:
+	for node in _links.values():
+		var link := node as NavigationLink3D
+		if link == null or not link.enabled or not link.is_inside_tree():
+			continue
+		var start := link.to_global(link.start_position)
+		var end := link.to_global(link.end_position)
+		var direct := entry.distance_to(start) <= tolerance and exit.distance_to(end) <= tolerance
+		var reverse := entry.distance_to(end) <= tolerance and exit.distance_to(start) <= tolerance
+		if direct or reverse:
+			return true
+	return false
+
+
 func _discover() -> void:
 	var parent := get_parent()
 	if parent == null:

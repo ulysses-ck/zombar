@@ -48,6 +48,7 @@ func test_initial_state_prompt_link_and_pivot() -> void:
 	assert_not_null(leaf)
 	assert_eq(leaf.collision_layer, 2)
 	assert_eq(leaf.collision_mask, 0)
+	assert_false(leaf.sync_to_physics)
 
 
 func test_starts_open_enables_link_and_rotates_pivot() -> void:

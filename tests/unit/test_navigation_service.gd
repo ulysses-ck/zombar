@@ -133,6 +133,46 @@ func test_set_link_cost_keeps_the_link_route() -> void:
 	assert_true(service.is_reachable(from, to))
 
 
+func test_is_link_enabled_at_requires_enabled_link_and_matching_endpoints() -> void:
+	var root := _make_root()
+	_add_wall_and_link(root)
+	var service: NavigationService = ServiceScript.new()
+	root.add_child(service)
+	await wait_for_signal(service.navigation_ready, 15.0)
+	var start := Vector3(-1.2, 0.1, 0.0)
+	var end := Vector3(1.2, 0.1, 0.0)
+	assert_false(service.is_link_enabled_at(start, end))
+	service.set_link_enabled(&"window_patio", true)
+	assert_true(service.is_link_enabled_at(start, end))
+	assert_true(service.is_link_enabled_at(end, start))
+	assert_true(
+		service.is_link_enabled_at(start + Vector3(0.2, 0.1, -0.2), end + Vector3(-0.2, 0.0, 0.2))
+	)
+	assert_false(service.is_link_enabled_at(start + Vector3(1.0, 0.0, 0.0), end))
+	assert_false(service.is_link_enabled_at(Vector3.ZERO, Vector3(5.0, 0.0, 5.0)))
+	service.set_link_enabled(&"window_patio", false)
+	assert_false(service.is_link_enabled_at(start, end))
+
+
+func test_is_link_enabled_at_uses_link_global_transform() -> void:
+	var root := _make_root()
+	var parent := Node3D.new()
+	parent.position = Vector3(5.0, 0.0, -3.0)
+	root.add_child(parent)
+	var link := NavigationLink3D.new()
+	link.name = "RopeLink"
+	link.start_position = Vector3(-1.0, 0.1, 0.0)
+	link.end_position = Vector3(1.0, 0.1, 0.0)
+	link.enabled = true
+	parent.add_child(link)
+	var service: NavigationService = ServiceScript.new()
+	root.add_child(service)
+	await wait_for_signal(service.navigation_ready, 15.0)
+	assert_true(service.is_link_enabled_at(Vector3(4.0, 0.1, -3.0), Vector3(6.0, 0.1, -3.0)))
+	assert_true(service.is_link_enabled_at(Vector3(6.0, 0.1, -3.0), Vector3(4.0, 0.1, -3.0)))
+	assert_false(service.is_link_enabled_at(Vector3(-1.0, 0.1, 0.0), Vector3(1.0, 0.1, 0.0)))
+
+
 func test_mark_region_dirty_rebakes_and_changes_the_route() -> void:
 	var root := _make_root()
 	_box(root, Vector3(0.0, -0.15, 0.0), Vector3(12.0, 0.3, 10.0))

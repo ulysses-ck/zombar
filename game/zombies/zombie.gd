@@ -527,9 +527,19 @@ func _update_fall() -> void:
 func _on_link_reached(details: Dictionary) -> void:
 	if state not in [State.CHASE, State.SEARCH, State.SIEGE]:
 		return
-	_traverse_origin_state = state
 	var entry: Vector3 = details.get("link_entry_position", global_position)
 	var exit: Vector3 = details.get("link_exit_position", global_position)
+	if not _is_link_enabled(entry, exit):
+		_use_agent_velocity = false
+		_agent.velocity = Vector3.ZERO
+		_safe_velocity = Vector3.ZERO
+		_agent.target_position = global_position
+		velocity.x = 0.0
+		velocity.z = 0.0
+		_has_path = false
+		_path_update_timer = 0.0
+		return
+	_traverse_origin_state = state
 	state = State.TRAVERSE
 	_use_agent_velocity = false
 	_agent.velocity = Vector3.ZERO
@@ -543,6 +553,13 @@ func _on_link_reached(details: Dictionary) -> void:
 	_traverse_tween = create_tween()
 	_traverse_tween.tween_property(self, "global_position", exit, traverse_duration)
 	_traverse_tween.tween_callback(_finish_traverse)
+
+
+func _is_link_enabled(entry: Vector3, exit: Vector3) -> bool:
+	var service := get_tree().get_first_node_in_group(NavigationService.GROUP) as NavigationService
+	if service == null:
+		return true
+	return service.is_link_enabled_at(entry, exit)
 
 
 func _finish_traverse() -> void:

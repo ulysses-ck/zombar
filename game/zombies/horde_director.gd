@@ -36,11 +36,28 @@ func _spawn_wave(hour: int) -> void:
 		_spawn_zombie()
 
 
+func _nearest_siege_anchor(from: Vector3) -> Vector3:
+	var best := from
+	var best_distance := INF
+	for node in get_tree().get_nodes_in_group("siege_point"):
+		var marker := node as Node3D
+		if marker == null:
+			continue
+		var offset := Vector2(marker.global_position.x - from.x, marker.global_position.z - from.z)
+		var distance := offset.length()
+		if distance < best_distance:
+			best_distance = distance
+			best = marker.global_position
+	return best
+
+
 func _spawn_zombie() -> void:
 	if _spawn_points.is_empty():
 		return
 	var point := _spawn_points[_spawn_index % _spawn_points.size()]
 	_spawn_index += 1
+	var spawn_position := point.global_position + Vector3.UP * spawn_height
 	var zombie: Zombie = zombie_scene.instantiate()
+	zombie.set_siege_anchor(_nearest_siege_anchor(point.global_position))
 	add_child(zombie)
-	zombie.global_position = point.global_position + Vector3.UP * spawn_height
+	zombie.global_position = spawn_position

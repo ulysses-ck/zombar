@@ -48,6 +48,7 @@ func test_initial_state_prompt_link_and_pivot() -> void:
 	assert_not_null(sash)
 	assert_eq(sash.collision_layer, 2)
 	assert_eq(sash.collision_mask, 0)
+	assert_false(sash.sync_to_physics)
 	assert_almost_eq(pivot.position.x, -0.6, 0.001)
 	assert_almost_eq(pivot.position.y, 0.9, 0.001)
 	assert_almost_eq(pivot.position.z, 0.0, 0.001)

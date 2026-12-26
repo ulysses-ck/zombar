@@ -9,6 +9,8 @@
 - **ADR de navegación:** [`../../../docs/decisions/0002-navigation-and-traversal.md`](../../../docs/decisions/0002-navigation-and-traversal.md)
 - **Playtest de MVP-0:** [`../../../docs/playtests/2026-12-13-mvp0-la-horda.md`](../../../docs/playtests/2026-12-13-mvp0-la-horda.md)
 - **Primer corte:** A — "La casa navegable" (este documento lo especifica en detalle)
+- **Diseño del corte B:** [`2026-12-18-mvp1-corte-b-interaccion-design.md`](2026-12-18-mvp1-corte-b-interaccion-design.md)
+- **Diseño del corte C:** [`2026-12-26-mvp1-corte-c-defensa-design.md`](2026-12-26-mvp1-corte-c-defensa-design.md)
 
 ## Intención
 

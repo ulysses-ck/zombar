@@ -68,6 +68,35 @@ func test_house_builds_graybox_geometry_regions_and_marks() -> void:
 	assert_eq(piece.collision_layer, 2)
 
 
+func test_house_has_interior_lights_on_both_floors() -> void:
+	await _spawn_world(false)
+	var lights := _house.get_node_or_null("Lights")
+	assert_not_null(lights)
+	if lights == null:
+		return
+	var ground_lit := false
+	var upper_lit := false
+	for child in lights.get_children():
+		if not (child is OmniLight3D):
+			continue
+		var light := child as OmniLight3D
+		assert_true(light.visible)
+		assert_gt(light.light_color.r, light.light_color.b)
+		assert_gte(light.light_energy, 1.0)
+		assert_gte(light.omni_range, 8.0)
+		var position := light.position
+		assert_gt(position.x, -14.0)
+		assert_lt(position.x, 0.0)
+		assert_gt(position.z, -8.0)
+		assert_lt(position.z, 2.0)
+		if position.y > 0.2 and position.y < 3.0:
+			ground_lit = true
+		elif position.y > 3.0 and position.y < 5.9:
+			upper_lit = true
+	assert_true(ground_lit, "ground floor needs an interior light")
+	assert_true(upper_lit, "upper floor needs an interior light")
+
+
 func test_house_routes_reach_the_upper_floor_and_the_well_exit() -> void:
 	await _spawn_world()
 	var ground := Vector3(-7.0, 0.1, 0.0)

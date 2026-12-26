@@ -40,7 +40,7 @@ func _physics_process(_delta: float) -> void:
 func _update_target() -> void:
 	var found_target := _find_target()
 	_apply_target(found_target)
-	var found_prompt := target.get_prompt() if target != null else ""
+	var found_prompt := target.get_prompt_for(_player) if target != null else ""
 	if found_prompt != prompt:
 		prompt = found_prompt
 		prompt_changed.emit(prompt)

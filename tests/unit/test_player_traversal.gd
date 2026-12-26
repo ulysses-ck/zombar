@@ -61,6 +61,27 @@ func test_descent_moves_player_restores_mask_and_emits_signal() -> void:
 	assert_signal_emit_count(player, "traversal_finished", 1)
 
 
+func test_ascent_moves_player_to_landing_restores_mask_and_emits_signal() -> void:
+	var player := _spawn_player()
+	var sensor := player.get_node("InteractionSensor") as InteractionSensor
+	var combat := player.get_node("PlayerCombat") as PlayerCombat
+	player.start_rope_ascent(Vector3(0, 0.5, 0), Vector3(0, 3.0, 0), Vector3(-1.0, 3.0, 0), 0.4)
+	assert_true(player.is_traversing())
+	assert_eq(player.collision_layer, 1)
+	assert_eq(player.collision_mask, 0)
+	assert_false(sensor.enabled)
+	assert_false(combat.try_attack())
+	assert_false(combat.try_shove())
+	watch_signals(player)
+	await wait_for_signal(player.traversal_finished, 5.0)
+	assert_false(player.is_traversing())
+	assert_lt(player.global_position.distance_to(Vector3(-1.0, 3.0, 0)), 0.2)
+	assert_eq(player.collision_mask, 6)
+	assert_eq(player.collision_layer, 1)
+	assert_true(sensor.enabled)
+	assert_signal_emit_count(player, "traversal_finished", 1)
+
+
 func test_input_is_blocked_during_descent_and_restored_after() -> void:
 	var player := _spawn_player()
 	player.start_rope_descent(Vector3(0, 1.0, 0), Vector3(0, 0.05, 0), 0.5)

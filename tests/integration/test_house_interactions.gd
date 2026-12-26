@@ -18,6 +18,11 @@ class StubPlayer:
 	func start_rope_descent(_top: Vector3, _bottom: Vector3, _duration: float) -> void:
 		pass
 
+	func start_rope_ascent(
+		_bottom: Vector3, _top: Vector3, _landing: Vector3, _duration: float
+	) -> void:
+		pass
+
 
 func before_each() -> void:
 	_root = Node3D.new()
@@ -70,6 +75,10 @@ func test_thresholds_are_wired_with_positions_and_initial_states() -> void:
 	_assert_position(window_upper.global_position, Vector3(-0.15, 3.0, -1.4))
 	_assert_position(curtain_upper.global_position, Vector3(-0.38, 4.5, -1.4))
 	_assert_position(rope_upper.global_position, Vector3(1.2, 3.0, -1.4))
+	_assert_position(
+		(rope_upper.get_node("../RopeUpper/Landing") as Node3D).global_position,
+		Vector3(-0.9, 3.0, -1.4)
+	)
 	assert_almost_eq(door_south.rotation.y, 0.0, 0.01)
 	assert_almost_eq(door_inner.rotation.y, -PI / 2.0, 0.01)
 	assert_almost_eq(window_lower.rotation.y, PI / 2.0, 0.01)
@@ -265,9 +274,11 @@ func test_rope_resolves_window_upper() -> void:
 	assert_eq(rope.window_path, ^"../WindowUpper")
 	assert_false(rope.can_interact(stub))
 	window_upper.interact(null)
-	assert_false(rope.can_interact(stub), "rope is one-way: patio cannot use it")
+	assert_true(rope.can_interact(stub))
+	assert_eq(rope.get_prompt_for(stub), "Climb rope")
 	stub.position = Vector3(1.2, 3.0, -1.4)
 	assert_true(rope.can_interact(stub))
+	assert_eq(rope.get_prompt_for(stub), "Descend rope")
 	stub.traversing = true
 	assert_false(rope.can_interact(stub))
 	stub.traversing = false

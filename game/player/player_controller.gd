@@ -79,23 +79,43 @@ func is_traversing() -> bool:
 
 
 func start_rope_descent(top: Vector3, bottom: Vector3, duration: float) -> void:
-	if _traversing:
+	if not _begin_traversal():
 		return
-	_traversing = true
-	interaction.enabled = false
-	velocity = Vector3.ZERO
-	collision_mask = 0
-	if _traverse_tween != null and _traverse_tween.is_valid():
-		_traverse_tween.kill()
 	_traverse_tween = create_tween()
 	_traverse_tween.tween_property(self, "global_position", top, ROPE_APPROACH_DURATION)
 	_traverse_tween.tween_property(
 		self, "global_position", bottom, maxf(duration - ROPE_APPROACH_DURATION, 0.01)
 	)
-	_traverse_tween.tween_callback(_finish_rope_descent)
+	_traverse_tween.tween_callback(_finish_traversal)
 
 
-func _finish_rope_descent() -> void:
+func start_rope_ascent(bottom: Vector3, top: Vector3, landing: Vector3, duration: float) -> void:
+	if not _begin_traversal():
+		return
+	_traverse_tween = create_tween()
+	_traverse_tween.tween_property(self, "global_position", bottom, ROPE_APPROACH_DURATION)
+	_traverse_tween.tween_property(
+		self, "global_position", top, maxf(duration - ROPE_APPROACH_DURATION, 0.01)
+	)
+	_traverse_tween.tween_property(self, "global_position", landing, ROPE_APPROACH_DURATION)
+	_traverse_tween.tween_callback(_finish_traversal)
+
+
+func _begin_traversal() -> bool:
+	if _traversing:
+		return false
+	_traversing = true
+	interaction.enabled = false
+	velocity = Vector3.ZERO
+	collision_layer = 1
+	collision_mask = 0
+	if _traverse_tween != null and _traverse_tween.is_valid():
+		_traverse_tween.kill()
+	_traverse_tween = null
+	return true
+
+
+func _finish_traversal() -> void:
 	_traverse_tween = null
 	_traversing = false
 	collision_mask = BASE_COLLISION_MASK

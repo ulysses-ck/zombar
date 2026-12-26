@@ -13,7 +13,7 @@ albedo_color = Color(0.28, 0.25, 0.2, 1)
 roughness = 0.95
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_interaction"]
-size = Vector3(0.4, 2, 0.4)
+size = Vector3(0.4, 3.8, 0.4)
 
 [node name="Rope" type="Area3D"]
 collision_layer = 16
@@ -32,5 +32,9 @@ material_override = SubResource("StandardMaterial3D_rope")
 [node name="Bottom" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.9, 0)
 
+[node name="Landing" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.1, 0, 0)
+
 [node name="Interaction" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.9, 0)
 shape = SubResource("BoxShape3D_interaction")

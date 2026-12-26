@@ -17,6 +17,10 @@ func get_prompt() -> String:
 	return tr(prompt_key)
 
 
+func get_prompt_for(_player: Node3D) -> String:
+	return get_prompt()
+
+
 func can_interact(_player: Node3D) -> bool:
 	return true
 

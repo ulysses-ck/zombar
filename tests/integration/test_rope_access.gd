@@ -63,13 +63,18 @@ func test_rope_is_not_targetable_with_window_closed() -> void:
 	assert_eq(sensor.prompt, "")
 
 
-func test_patio_cannot_use_rope_even_with_window_open() -> void:
+func test_patio_player_aims_at_rope_and_climbs_with_interact() -> void:
 	_player.position = Vector3(1.2, 0.05, -2.2)
 	await wait_physics_frames(4)
 	_open_upper_window()
-	_aim(Vector3(1.2, 2.4, -1.4))
+	_aim(Vector3(1.2, 1.5, -1.4))
 	await wait_physics_frames(3)
 	var sensor := _player.get_node("InteractionSensor") as InteractionSensor
-	assert_false(_rope.can_interact(_player))
-	assert_ne(sensor.target, _rope)
-	assert_eq(sensor.prompt, "")
+	assert_eq(sensor.target, _rope, "aiming at the rope from the patio must target it")
+	assert_eq(sensor.prompt, "Climb rope")
+	if sensor.target != _rope:
+		return
+	_player._unhandled_input(_interact_event())
+	assert_true(_player.is_traversing())
+	await wait_for_signal(_player.traversal_finished, 5.0)
+	assert_lt(_player.global_position.distance_to(Vector3(-0.9, 3.0, -1.4)), 0.25)

@@ -8,12 +8,19 @@ class StubPlayer:
 	extends Node3D
 	var traversing := false
 	var calls: Array = []
+	var ascents: Array = []
 
 	func is_traversing() -> bool:
 		return traversing
 
 	func start_rope_descent(top: Vector3, bottom: Vector3, duration: float) -> void:
 		calls.append([top, bottom, duration])
+		traversing = true
+
+	func start_rope_ascent(
+		bottom: Vector3, top: Vector3, landing: Vector3, duration: float
+	) -> void:
+		ascents.append([bottom, top, landing, duration])
 		traversing = true
 
 
@@ -69,12 +76,25 @@ func test_cannot_interact_while_already_traversing() -> void:
 	assert_true(_rope.can_interact(_player))
 
 
-func test_patio_player_cannot_use_rope_when_window_is_open() -> void:
+func test_patio_player_climbs_when_window_is_open() -> void:
 	_window.interact(null)
 	_player.position = Vector3(1.2, 0.1, -1.4)
-	assert_false(_rope.can_interact(_player))
+	assert_true(_rope.can_interact(_player))
+	assert_eq(_rope.get_prompt_for(_player), "Climb rope")
 	_rope.interact(_player)
+	assert_eq(_player.ascents.size(), 1)
 	assert_eq(_player.calls.size(), 0)
+	assert_lt((_player.ascents[0][0] as Vector3).distance_to(Vector3(1.2, 0.1, -1.4)), 0.001)
+	assert_lt((_player.ascents[0][1] as Vector3).distance_to(Vector3(1.2, 3.0, -1.4)), 0.001)
+	assert_lt((_player.ascents[0][2] as Vector3).distance_to(Vector3(-0.9, 3.0, -1.4)), 0.001)
+	assert_almost_eq(float(_player.ascents[0][3]), 1.4, 0.001)
+	assert_true(_player.traversing)
+
+
+func test_player_between_floors_cannot_use_rope() -> void:
+	_window.interact(null)
+	_player.position = Vector3(1.2, 2.0, -1.4)
+	assert_false(_rope.can_interact(_player))
 
 
 func test_closing_window_disables_area_again() -> void:

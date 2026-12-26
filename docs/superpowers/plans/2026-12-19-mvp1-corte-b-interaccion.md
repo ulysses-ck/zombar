@@ -1617,3 +1617,50 @@ Si el playtest pide cambios de feel o de números, se abren tasks nuevos en este
 - Aislamiento sin percepción y sin `NavigationService`: adaptaciones con `enabled = false`, `test_blind_zombie_sieges_around_anchor_without_search` y `_is_link_enabled` con fallback (Tasks 6 y 7).
 
 
+
+## Task 9 — Soga ascendible scripteada (addendum post-playtest)
+
+> Cambio pedido por el desarrollador el 2026-12-26 tras el playtest del corte B: además de bajar, la soga permite subir desde el patio con `E`, con las mismas garantías que el descenso y sin trepado libre. Actualiza la sección Soga del spec.
+
+**Archivos:**
+
+- Modificar: `game/interaction/interactable.gd`, `game/interaction/interaction_sensor.gd`, `game/interaction/rope.gd`, `game/interaction/rope.tscn`, `game/player/player_controller.gd`
+- Tests: `tests/unit/test_rope.gd`, `tests/unit/test_player_traversal.gd`, `tests/integration/test_house_interactions.gd`, `tests/integration/test_rope_access.gd`
+
+**Interfaces:**
+
+- `Interactable.get_prompt_for(player: Node3D) -> String` devuelve `get_prompt()` por defecto; `InteractionSensor` arma el prompt con `target.get_prompt_for(_player)`.
+- `Rope`: export `landing_path: NodePath = ^"Landing"`; nodo `Landing` (`Marker3D`) local `(-2.1, 0, 0)` → mundo `(-0.9, 3.0, -1.4)`. Caja de interacción `(0.4, 3.8, 0.4)` local `(0, -0.9, 0)` → mundo `y 0.2..4.0`. `RopeMesh` ya llega a `y = 3.9`.
+- `Rope.get_prompt_for(player)`: ventana cerrada → `""`; jugador lado bajo (`y <= top.y - 1.5`) → `"Climb rope"`; resto → `"Descend rope"`. `get_prompt()` sigue devolviendo `"Descend rope"` o `""`.
+- `Rope.can_interact(player)`: ventana abierta, no traversando; lado alto (`y >= top.y - 0.5`) requiere `start_rope_descent`; lado bajo (`y <= top.y - 1.5`) requiere `Landing` y `start_rope_ascent`; entre ambos, `false`.
+- `Rope.interact(player)`: lado alto → `player.call("start_rope_descent", top, bottom, duration)`; lado bajo → `player.call("start_rope_ascent", bottom, top, landing, duration)`.
+- `PlayerController.start_rope_ascent(bottom, top, landing, duration)`: mismo bloqueo que el descenso (`collision_layer = 1`, `collision_mask = 0`, `InteractionSensor.enabled = false`, input/combate bloqueados por `_traversing`); tween `bottom` (0.2 s) → `top` (`maxf(duration - 0.2, 0.01)`) → `landing` (0.2 s); al terminar restaura `collision_mask = 6`, `interaction.enabled = true` y emite `traversal_finished`. Compartir `_begin_traversal()` y `_finish_traversal()` con el descenso.
+
+- [ ] **Paso 1 — tests rojos**
+
+`tests/unit/test_rope.gd`: `StubPlayer` suma `start_rope_ascent(bottom, top, landing, duration)` que registra en `ascents` y marca `traversing`. Reemplazar `test_patio_player_cannot_use_rope_when_window_is_open` por `test_patio_player_climbs_when_window_is_open`: con ventana abierta y jugador en `(1.2, 0.1, -1.4)`, `can_interact` true, `get_prompt_for` `"Climb rope"`, `interact` registra un ascenso con `bottom (1.2, 0.1, -1.4)`, `top (1.2, 3.0, -1.4)`, `landing (-0.9, 3.0, -1.4)`, `duration 1.4`, y `traversing` true. Agregar `test_player_between_floors_cannot_use_rope`: con ventana abierta y jugador en `(1.2, 2.0, -1.4)`, `can_interact` false. Mantener los tests de ventana cerrada, descenso y traversando.
+
+`tests/integration/test_house_interactions.gd`: `StubPlayer` suma `start_rope_ascent(...)`; `test_thresholds_are_wired_with_positions_and_initial_states` asserta `Landing` en `(-0.9, 3.0, -1.4)`; `test_rope_resolves_window_upper` con ventana abierta y stub en `(1.2, 0.1, -1.4)` asserta `can_interact` true y `get_prompt_for(stub) == "Climb rope"`; luego stub en `(1.2, 3.0, -1.4)` → `can_interact` true y prompt `"Descend rope"`, conservando los asserts de traversando y ventana cerrada.
+
+`tests/integration/test_rope_access.gd`: reemplazar `test_patio_cannot_use_rope_even_with_window_open` por `test_patio_player_aims_at_rope_and_climbs_with_interact`: jugador en `(1.2, 0.05, -2.2)`, ventana abierta, mirar `(1.2, 1.5, -1.4)`, esperar 3 frames de física; sensor.target == `_rope`, prompt `"Climb rope"`; enviar `E`, `is_traversing()` true; esperar `traversal_finished` (5 s) y assertar posición a menos de 0.25 m de `(-0.9, 3.0, -1.4)`.
+
+`tests/unit/test_player_traversal.gd`: `test_ascent_moves_player_to_landing_restores_mask_and_emits_signal`: `start_rope_ascent((0, 0.5, 0), (0, 3.0, 0), (-1.0, 3.0, 0), 0.4)` deja `is_traversing()`, `collision_layer == 1`, `collision_mask == 0`, sensor deshabilitado y `combat.try_attack()`/`try_shove()` falsos; al terminar `traversal_finished` una vez, posición a menos de 0.2 m de `(-1.0, 3.0, 0)`, `collision_mask == 6`, `collision_layer == 1`, sensor habilitado.
+
+Correr los archivos afectados y ver los tests nuevos fallar por API faltante.
+
+- [ ] **Paso 2 — implementar** los cambios mínimos de Interfaces y ver los mismos tests pasar.
+
+- [ ] **Paso 3 — verificación final**
+
+```bash
+./.venv/bin/gdformat game tests
+./tools/check.sh
+git status --short
+```
+
+Gate verde y commit:
+
+```bash
+git add game/interaction/interactable.gd game/interaction/interaction_sensor.gd game/interaction/rope.gd game/interaction/rope.tscn game/player/player_controller.gd tests/unit/test_rope.gd tests/unit/test_player_traversal.gd tests/integration/test_house_interactions.gd tests/integration/test_rope_access.gd
+git commit -m "feat: allow scripted rope ascent from the patio"
+```

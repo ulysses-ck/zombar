@@ -12,10 +12,11 @@
 - **Playtest del corte A:** [`../../../docs/playtests/2026-12-15-mvp1-la-casa-navegable.md`](../../../docs/playtests/2026-12-15-mvp1-la-casa-navegable.md)
 - **Corte anterior:** A — La casa navegable (aprobado)
 - **Aprobación:** aprobado por el desarrollador el 2026-12-19
+- **Actualización 2026-12-26 (playtest):** el desarrollador pidió que la soga también permita ascender de forma scripteada desde el patio; ver Task 9 del plan.
 
 ## Intención
 
-El corte A dejó una casa que se puede recorrer y una horda que la rodea, pero la casa todavía no se puede habitar: la ventana está siempre abierta, no hay puertas, las cortinas no existen, los zombies siempre saben dónde está el jugador y no hay forma de bajar del segundo piso salvo la escalera. El corte B convierte la casa en un espacio de decisiones: abrir para entrar o cerrar para bloquear, correr las cortinas para cortar la visión, usar la ventana como entrada de la horda y la soga como escape de un solo sentido.
+El corte A dejó una casa que se puede recorrer y una horda que la rodea, pero la casa todavía no se puede habitar: la ventana está siempre abierta, no hay puertas, las cortinas no existen, los zombies siempre saben dónde está el jugador y no hay forma de bajar del segundo piso salvo la escalera. El corte B convierte la casa en un espacio de decisiones: abrir para entrar o cerrar para bloquear, correr las cortinas para cortar la visión, usar la ventana como entrada de la horda y la soga como escape y regreso scripteado entre la ventana superior y el patio.
 
 La pregunta del corte es: **¿la casa se siente como un refugio con decisiones tácticas, y no como un decorado con puertas de utilería?**
 
@@ -24,7 +25,7 @@ La pregunta del corte es: **¿la casa se siente como un refugio con decisiones t
 - Puerta sur, puerta interior, ventana inferior, ventana superior, cortinas y soga, todas interactuables con `E` y prompt contextual.
 - Links de navegación dinámicos: una abertura cerrada es una barrera de pathing; una abierta es un cruce legible.
 - Stealth mínimo pero honesto: cono de visión, línea de visión, memoria corta y búsqueda; las cortinas, puertas y ventanas cerradas bloquean la visión.
-- Soga one-way para el jugador desde la ventana superior al patio, con descenso scripteado.
+- Soga bidireccional scripteada entre la ventana superior y el patio, visible y vulnerable en ambos sentidos.
 - Tests nuevos y adaptación de los existentes; `./tools/check.sh` verde.
 - Sin cambios de balance de combate ni de números de MVP-0/MVP-2.
 
@@ -42,7 +43,7 @@ La pregunta del corte es: **¿la casa se siente como un refugio con decisiones t
 - Interactuar a través de paredes o a distancia irreal.
 - Puerta cerrada que los zombies atraviesan o link que los teletransporta sin cruce legible.
 - Cortina cerrada que no corta la visión, o zombie que sigue conociendo la posición exacta del jugador.
-- Soga bidireccional o descenso mágico con fundido.
+- Trepado libre por la soga con input o salto en cualquier momento, o descenso mágico con fundido.
 - Horda que se queda congelada en el spawn porque nunca vio al jugador.
 - Scope creep: barricadas, prop destructible o inventario colándose en B.
 
@@ -70,7 +71,7 @@ La pregunta del corte es: **¿la casa se siente como un refugio con decisiones t
 | 4. Abrir/cerrar una puerta, una ventana y sus cortinas | Puerta sur, puerta interior, ventana inferior, ventana superior y cortinas superiores, con prompt y `E` |
 | 5. Cerrar cortinas y que un zombie deje de verte | Percepción con línea de visión; la cortina cerrada bloquea el raycast |
 | 6. Ver zombies entrar por una ventana abierta | Ventana inferior con link dinámico; el zombie cruza con `TRAVERSE` |
-| 9. Bajar del segundo piso con la soga | Soga one-way en la ventana superior; descenso scripteado |
+| 9. Bajar del segundo piso con la soga | Soga bidireccional scripteada en la ventana superior; descenso y ascenso visibles y vulnerables |
 
 ## Approaches
 
@@ -191,14 +192,15 @@ func interact(_player: Node3D) -> void:
 
 `game/interaction/rope.gd` y `rope.tscn`:
 
-- `Rope extends Interactable`. Exporta `window_path`, `top_path`, `bottom_path`, `duration = 1.4`.
-- Nodos: `RopeMesh` (cilindro fino gris, sin colisión), `Top` y `Bottom` (`Marker3D`) y el `CollisionShape3D` de interacción en la parte superior, fuera de la ventana.
-- `can_interact()` exige que la ventana esté abierta y que el jugador no esté ya en un descenso. `get_prompt()` devuelve "Descend rope" o vacío.
-- `interact(player)` llama a `player.start_rope_descent(top.global_position, bottom.global_position, duration)`.
+- `Rope extends Interactable`. Exporta `window_path`, `top_path`, `bottom_path`, `landing_path = ^"Landing"`, `duration = 1.4`.
+- Nodos: `RopeMesh` (cilindro fino gris, sin colisión, desde el alféizar hasta el patio), `Top`, `Bottom` y `Landing` (`Marker3D`) y el `CollisionShape3D` de interacción sobre la soga (`0.4 × 3.8 × 0.4`, mundo `y ≈ 0.2..4.0`), fuera de la ventana.
+- `get_prompt_for(player)` devuelve `"Descend rope"` si el jugador está del lado alto y `"Climb rope"` si está del lado bajo; `get_prompt()` devuelve `"Descend rope"` o vacío. `InteractionSensor` pide el prompt con `get_prompt_for(player)` (por defecto `Interactable` delega en `get_prompt()`).
+- `can_interact(player)` exige que la ventana esté abierta y que el jugador no esté en un tránsito. Lado alto (`player.y >= top.y - 0.5`): permite descenso si el jugador tiene `start_rope_descent`. Lado bajo (`player.y <= top.y - 1.5`): permite ascenso si hay `Landing` y el jugador tiene `start_rope_ascent`. Entre ambos, falso.
+- `interact(player)` llama a `player.start_rope_descent(top, bottom, duration)` o `player.start_rope_ascent(bottom, top, landing, duration)` según el lado.
 - El área de la soga se habilita solo con la ventana abierta; si está cerrada, el rayo no la ve y el pestillo de la ventana queda como target.
-- La soga es one-way: no hay interactuable en el patio. Para volver a subir, escalera.
-- El link de soga en la capa 2 existe como contrato de navegación del jugador; el descenso real es scripteado. Los zombies no lo ven.
-- Durante el descenso el jugador sigue visible y vulnerable (decisión del desarrollador del 2026-12-19): no es una ventana de invulnerabilidad.
+- El ascenso es scripteado e inverso al descenso: 0.2 s al punto `Bottom`, subida por la soga y 0.2 s hasta `Landing` (piso alto junto a la ventana). El jugador sigue visible y vulnerable y con input/combate/interacción bloqueados durante todo el tránsito.
+- El link de soga en la capa 2 existe como contrato de navegación del jugador; el tránsito real es scripteado. Los zombies no lo ven.
+- Durante el descenso y el ascenso el jugador sigue visible y vulnerable (decisión del desarrollador del 2026-12-19): no es una ventana de invulnerabilidad.
 
 ### Percepción de zombie
 

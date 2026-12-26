@@ -35,6 +35,7 @@ func before_each() -> void:
 	_rope.window_path = ^"../Window"
 	_root.add_child(_rope)
 	_player = StubPlayer.new()
+	_player.position = Vector3(1.2, 3.0, -1.4)
 	add_child_autofree(_player)
 
 
@@ -66,6 +67,14 @@ func test_cannot_interact_while_already_traversing() -> void:
 	assert_eq(_player.calls.size(), 0)
 	_player.traversing = false
 	assert_true(_rope.can_interact(_player))
+
+
+func test_patio_player_cannot_use_rope_when_window_is_open() -> void:
+	_window.interact(null)
+	_player.position = Vector3(1.2, 0.1, -1.4)
+	assert_false(_rope.can_interact(_player))
+	_rope.interact(_player)
+	assert_eq(_player.calls.size(), 0)
 
 
 func test_closing_window_disables_area_again() -> void:

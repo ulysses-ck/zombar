@@ -256,6 +256,7 @@ func test_rope_resolves_window_upper() -> void:
 	var window_upper := _house.get_node("Thresholds/WindowUpper") as HouseWindow
 	var rope := _house.get_node("Thresholds/RopeUpper") as Rope
 	var stub := StubPlayer.new()
+	stub.position = Vector3(1.2, 0.1, -1.4)
 	add_child_autofree(stub)
 	assert_not_null(window_upper)
 	assert_not_null(rope)
@@ -264,6 +265,8 @@ func test_rope_resolves_window_upper() -> void:
 	assert_eq(rope.window_path, ^"../WindowUpper")
 	assert_false(rope.can_interact(stub))
 	window_upper.interact(null)
+	assert_false(rope.can_interact(stub), "rope is one-way: patio cannot use it")
+	stub.position = Vector3(1.2, 3.0, -1.4)
 	assert_true(rope.can_interact(stub))
 	stub.traversing = true
 	assert_false(rope.can_interact(stub))

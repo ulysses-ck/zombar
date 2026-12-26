@@ -1,6 +1,8 @@
 class_name Rope
 extends Interactable
 
+const UPPER_FLOOR_TOLERANCE := 0.5
+
 @export var window_path: NodePath = ^""
 @export var top_path: NodePath = ^"Top"
 @export var bottom_path: NodePath = ^"Bottom"
@@ -42,6 +44,8 @@ func can_interact(player: Node3D) -> bool:
 	if not _is_window_open() or player == null:
 		return false
 	if player.has_method("is_traversing") and bool(player.call("is_traversing")):
+		return false
+	if _top != null and player.global_position.y < _top.global_position.y - UPPER_FLOOR_TOLERANCE:
 		return false
 	return player.has_method("start_rope_descent")
 
